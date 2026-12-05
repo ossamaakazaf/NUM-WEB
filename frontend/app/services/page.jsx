@@ -10,10 +10,10 @@ export default function ServicesPage() {
           <h1
             style={{
               fontSize: "clamp(32px, 6vw, 46px)",
-              fontWeight: 1000,
+              fontWeight: 800,
               margin: "0 0 12px",
               lineHeight: 1.12,
-              color: "#f8fafc",
+              color: "#0f172a",
             }}
           >
             Explorez les pôles <span className="nw-accent">NUMÉWEB</span>
@@ -35,6 +35,7 @@ export default function ServicesPage() {
         <div className="nw-services-grid">
           {SERVICES.map((service) => (
             <Glass
+              hover
               key={service.slug}
               style={{
                 padding: 20,
@@ -42,7 +43,7 @@ export default function ServicesPage() {
                 position: "relative",
                 overflow: "hidden",
                 background:
-                  "linear-gradient(180deg, rgba(15,23,42,0.72), rgba(2,6,23,0.62))",
+                  "linear-gradient(180deg, #ffffff, #ffffff)",
               }}
             >
               <div
@@ -60,10 +61,10 @@ export default function ServicesPage() {
                     display: "inline-flex",
                     padding: "7px 12px",
                     borderRadius: 999,
-                    border: "1px solid rgba(148,163,184,0.18)",
-                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    background: "#f5f9ff",
                     fontSize: 12,
-                    fontWeight: 1000,
+                    fontWeight: 800,
                     marginBottom: 12,
                   }}
                 >
@@ -74,7 +75,7 @@ export default function ServicesPage() {
                   style={{
                     margin: "0 0 8px",
                     fontSize: "clamp(24px, 4vw, 28px)",
-                    fontWeight: 1000,
+                    fontWeight: 800,
                   }}
                 >
                   {service.name}
@@ -91,8 +92,8 @@ export default function ServicesPage() {
                       style={{
                         padding: "7px 10px",
                         borderRadius: 999,
-                        border: "1px solid rgba(148,163,184,0.16)",
-                        background: "rgba(2,6,23,0.28)",
+                        border: "1px solid rgba(15,23,42,0.08)",
+                        background: "#ffffff",
                         fontSize: 12,
                       }}
                     >

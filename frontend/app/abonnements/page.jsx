@@ -5,7 +5,7 @@ export default function AbonnementsPage() {
     <main>
       <Container>
         <Kicker>Abonnements</Kicker>
-        <h1 style={{ fontSize: 44, fontWeight: 1000, margin: "0 0 10px" }}>Offres</h1>
+        <h1 style={{ fontSize: 44, fontWeight: 800, margin: "0 0 10px" }}>Offres</h1>
         <p style={{ opacity: 0.85, maxWidth: 980, lineHeight: 1.7, margin: 0 }}>
           Ici tu détailles tes offres (Essentiel / Pro / Entreprise): fonctionnalités, limites, accompagnement.
         </p>
@@ -17,7 +17,7 @@ export default function AbonnementsPage() {
             { name: "Entreprise", desc: "Sur mesure: intégrations spécifiques + sécurité + accompagnement." },
           ].map((p) => (
             <Glass key={p.name} style={{ padding: 16 }}>
-              <div style={{ fontWeight: 1000, marginBottom: 6 }}>{p.name}</div>
+              <div style={{ fontWeight: 800, marginBottom: 6 }}>{p.name}</div>
               <div style={{ opacity: 0.85, lineHeight: 1.6, fontSize: 13 }}>{p.desc}</div>
             </Glass>
           ))}

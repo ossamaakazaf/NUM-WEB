@@ -13,12 +13,12 @@ const OUTILS = {
   linkedin: { name: "LinkedIn", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/linkedin.svg", color: "#0A66C2" },
   instagram: { name: "Instagram", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/instagram.svg", color: "#E4405F" },
   facebook: { name: "Facebook", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/facebook.svg", color: "#1877F2" },
-  tiktok: { name: "TikTok", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/tiktok.svg", color: "#ffffff" },
+  tiktok: { name: "TikTok", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/tiktok.svg", color: "#111827" },
   whatsapp: { name: "WhatsApp", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/whatsapp.svg", color: "#25D366" },
   hubspot: { name: "HubSpot", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/hubspot.svg", color: "#FF7A59" },
-  notion: { name: "Notion", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/notion.svg", color: "#ffffff" },
+  notion: { name: "Notion", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/notion.svg", color: "#111827" },
   slack: { name: "Slack", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/slack.svg", color: "#4A154B" },
-  numeweb: { name: "IA NUMÉWEB", logo: "/logo-numeweb.png", color: "#38bdf8" },
+  numeweb: { name: "IA NUMÉWEB", logo: "/logo-numeweb.png", color: "#2563eb" },
 };
 
 const AUTOMATISATIONS = [
@@ -84,21 +84,27 @@ function LogoBadge({ id }) {
         borderRadius: 14,
         display: "grid",
         placeItems: "center",
-        background: "rgba(255,255,255,0.06)",
-        border: `1px solid ${outil.color}55`,
-        boxShadow: `0 0 20px ${outil.color}22`,
+        background: "#ffffff",
+        border: `1px solid ${outil.color}33`,
+        boxShadow: `0 4px 14px ${outil.color}1f`,
       }}
+      className="nw-outil"
     >
-      <img
-        src={outil.logo}
-        alt={outil.name}
-        style={{
-          width: id === "numeweb" ? 30 : 24,
-          height: id === "numeweb" ? 30 : 24,
-          objectFit: "contain",
-          filter: id === "numeweb" ? "none" : "brightness(0) invert(1)",
-        }}
-      />
+      {id === "numeweb" ? (
+        <img src={outil.logo} alt={outil.name} style={{ width: 30, height: 30, objectFit: "contain" }} />
+      ) : (
+        <span
+          role="img"
+          aria-label={outil.name}
+          style={{
+            width: 22,
+            height: 22,
+            background: outil.color,
+            WebkitMask: `url(${outil.logo}) center / contain no-repeat`,
+            mask: `url(${outil.logo}) center / contain no-repeat`,
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -113,7 +119,7 @@ export default function AutomatisationsPage() {
           <h1
             style={{
               fontSize: "clamp(36px, 6vw, 58px)",
-              fontWeight: 1000,
+              fontWeight: 800,
               margin: "0 0 14px",
               lineHeight: 1.05,
             }}
@@ -150,11 +156,11 @@ export default function AutomatisationsPage() {
             position: "relative",
             overflow: "hidden",
             background:
-              "radial-gradient(120% 120% at 50% 15%, rgba(56,189,248,0.18), rgba(0,0,0,0) 55%), linear-gradient(180deg, rgba(15,23,42,0.78), rgba(2,6,23,0.72))",
+              "radial-gradient(120% 120% at 50% 15%, rgba(37,99,235,0.144), rgba(0,0,0,0) 55%), linear-gradient(180deg, #ffffff, #ffffff)",
           }}
         >
           <div style={{ textAlign: "center", marginBottom: 18 }}>
-            <div style={{ fontWeight: 1000, fontSize: 24 }}>
+            <div style={{ fontWeight: 800, fontSize: 24 }}>
               Un cockpit d’automatisation pour toute l’entreprise
             </div>
             <p style={{ opacity: 0.88, lineHeight: 1.7, maxWidth: 820, margin: "10px auto 0" }}>
@@ -178,14 +184,14 @@ export default function AutomatisationsPage() {
           }}
         >
           {AUTOMATISATIONS.map((item) => (
-            <Glass key={item.titre} style={{ padding: 20, borderRadius: 24, minHeight: 250 }}>
+            <Glass hover key={item.titre} style={{ padding: 20, borderRadius: 24, minHeight: 250 }}>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
                 {item.outils.map((id) => (
                   <LogoBadge key={id} id={id} />
                 ))}
               </div>
 
-              <h3 style={{ margin: "0 0 10px", fontSize: 20, fontWeight: 1000 }}>
+              <h3 style={{ margin: "0 0 10px", fontSize: 20, fontWeight: 800 }}>
                 {item.titre}
               </h3>
 
@@ -198,10 +204,10 @@ export default function AutomatisationsPage() {
                   marginTop: 16,
                   padding: "10px 12px",
                   borderRadius: 16,
-                  background: "rgba(56,189,248,0.08)",
-                  border: "1px solid rgba(56,189,248,0.16)",
-                  color: "#38bdf8",
-                  fontWeight: 900,
+                  background: "rgba(37,99,235,0.064)",
+                  border: "1px solid rgba(37,99,235,0.128)",
+                  color: "#2563eb",
+                  fontWeight: 700,
                   fontSize: 13,
                   lineHeight: 1.5,
                 }}
@@ -215,7 +221,7 @@ export default function AutomatisationsPage() {
         <Glass style={{ padding: 22, borderRadius: 28, marginTop: 22 }}>
           <div style={{ textAlign: "center" }}>
             <Kicker>Communication IA</Kicker>
-            <h2 style={{ fontSize: "clamp(28px, 5vw, 40px)", fontWeight: 1000, margin: "0 0 10px" }}>
+            <h2 style={{ fontSize: "clamp(28px, 5vw, 40px)", fontWeight: 800, margin: "0 0 10px" }}>
               WhatsApp devient une porte d’entrée vers vos collaborateurs IA
             </h2>
             <p style={{ maxWidth: 880, margin: "0 auto", opacity: 0.9, lineHeight: 1.75 }}>

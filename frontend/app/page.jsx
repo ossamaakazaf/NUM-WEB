@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Container, Kicker, Glass, PrimaryBtnLink, BtnLink } from "../components/Ui";
 import { SERVICES } from "../lib/services";
@@ -29,16 +30,16 @@ export default function HomePage() {
   ];
 
   const connecteurs = [
-    { name: "Gmail", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/gmail.svg", id: "gmail" },
-    { name: "Google Drive", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/googledrive.svg", id: "drive" },
-    { name: "Google Agenda", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/googlecalendar.svg", id: "calendar" },
-    { name: "Google Sheets", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/googlesheets.svg", id: "sheets" },
-    { name: "Microsoft 365", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/microsoft365.svg", id: "microsoft365" },
-    { name: "Outlook", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/microsoftoutlook.svg", id: "outlook" },
-    { name: "Teams", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/microsoftteams.svg", id: "teams" },
-    { name: "Stripe", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/stripe.svg", id: "stripe" },
-    { name: "LinkedIn", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/linkedin.svg", id: "linkedin" },
-    { name: "WhatsApp", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/whatsapp.svg", id: "whatsapp" },
+    { name: "Gmail", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/gmail.svg", id: "gmail", color: "#EA4335" },
+    { name: "Google Drive", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/googledrive.svg", id: "drive", color: "#1FA463" },
+    { name: "Google Agenda", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/googlecalendar.svg", id: "calendar", color: "#4285F4" },
+    { name: "Google Sheets", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/googlesheets.svg", id: "sheets", color: "#0F9D58" },
+    { name: "Microsoft 365", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/microsoft365.svg", id: "microsoft365", color: "#D83B01" },
+    { name: "Outlook", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/microsoftoutlook.svg", id: "outlook", color: "#0078D4" },
+    { name: "Teams", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/microsoftteams.svg", id: "teams", color: "#6264A7" },
+    { name: "Stripe", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/stripe.svg", id: "stripe", color: "#635BFF" },
+    { name: "LinkedIn", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/linkedin.svg", id: "linkedin", color: "#0A66C2" },
+    { name: "WhatsApp", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/whatsapp.svg", id: "whatsapp", color: "#25D366" },
   ];
 
   return (
@@ -59,19 +60,25 @@ export default function HomePage() {
             style={{
               width: 140,
               margin: "0 auto 18px",
-              filter: "drop-shadow(0 0 25px rgba(0,150,255,0.5))",
+              filter: "drop-shadow(0 0 25px rgba(37,99,235,0.4))",
               position: "relative",
               zIndex: 1,
             }}
           />
 
+          <Link href="/factures" className="nw-annonce">
+            <span className="nw-annonce-tag">Nouveau</span>
+            Facturation électronique 2026 : vos factures conformes en quelques clics
+            <span className="nw-fleche" aria-hidden="true">→</span>
+          </Link>
+
           <h1
             style={{
-              fontSize: 52,
-              fontWeight: 1000,
+              fontSize: "clamp(34px, 5.2vw, 56px)",
+              fontWeight: 800,
               margin: "0 0 12px",
               lineHeight: 1.12,
-              color: "#f8fafc",
+              color: "#0f172a",
               position: "relative",
               zIndex: 1,
             }}
@@ -87,7 +94,7 @@ export default function HomePage() {
               margin: "0 auto 18px",
               opacity: 0.9,
               lineHeight: 1.75,
-              color: "#f8fafc",
+              color: "#0f172a",
               position: "relative",
               zIndex: 1,
             }}
@@ -101,7 +108,7 @@ export default function HomePage() {
               Accès anticipé à la bêta NUMÉWEB
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
+            <form onSubmit={handleSubmit} className="nw-home-form" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
               <input
                 type="email"
                 required
@@ -109,9 +116,9 @@ export default function HomePage() {
                 style={{
                   padding: "11px 14px",
                   borderRadius: 12,
-                  border: "1px solid rgba(148,163,184,0.55)",
-                  background: "rgba(2,6,23,0.35)",
-                  color: "#fff",
+                  border: "1px solid rgba(15,23,42,0.16)",
+                  background: "#ffffff",
+                  color: "#0f172a",
                   fontSize: 14,
                   outline: "none",
                 }}
@@ -121,12 +128,12 @@ export default function HomePage() {
                 style={{
                   padding: "11px 16px",
                   borderRadius: 12,
-                  background: "linear-gradient(90deg, #0ea5e9, #22d3ee)",
+                  background: "linear-gradient(135deg, #2563eb, #3b82f6)",
                   color: "#ffffff",
-                  fontWeight: 1000,
+                  fontWeight: 800,
                   cursor: "pointer",
                   border: "none",
-                  boxShadow: "0 0 26px rgba(14,165,233,0.42)",
+                  boxShadow: "0 0 26px rgba(37,99,235,0.336)",
                 }}
               >
                 Accès bêta
@@ -153,7 +160,7 @@ export default function HomePage() {
       <Container>
         <div style={{ textAlign: "center", marginBottom: 16 }}>
           <Kicker>Interface</Kicker>
-          <h2 style={{ fontSize: 34, fontWeight: 1000, margin: "0 0 10px" }}>
+          <h2 style={{ fontSize: 34, fontWeight: 800, margin: "0 0 10px" }}>
             Ce que vous gagnez avec <span className="nw-accent">NUMÉWEB</span>
           </h2>
           <p style={{ margin: 0, opacity: 0.9, lineHeight: 1.7 }}>
@@ -162,6 +169,7 @@ export default function HomePage() {
         </div>
 
         <div
+          className="nw-home-2col"
           style={{
             display: "grid",
             gridTemplateColumns: "1.05fr 0.95fr",
@@ -183,7 +191,7 @@ export default function HomePage() {
                 position: "absolute",
                 inset: 0,
                 background:
-                  "linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)",
+                  "linear-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.08) 1px, transparent 1px)",
                 backgroundSize: "22px 22px",
                 maskImage: "radial-gradient(circle at 40% 35%, rgba(0,0,0,1), rgba(0,0,0,0) 70%)",
                 pointerEvents: "none",
@@ -197,13 +205,33 @@ export default function HomePage() {
                 top: 14,
                 padding: "8px 10px",
                 borderRadius: 999,
-                border: "1px solid rgba(148,163,184,0.20)",
-                background: "rgba(15,23,42,0.7)",
+                border: "1px solid rgba(15,23,42,0.08)",
+                background: "#ffffff",
                 fontSize: 12,
-                fontWeight: 1000,
+                fontWeight: 800,
               }}
             >
               Tableau de pilotage
+            </div>
+
+            <div className="nw-mini-dash" aria-hidden="true">
+              <div className="nw-mini-kpis">
+                <div className="nw-mini-kpi">
+                  <span>Chiffre d’affaires</span>
+                  <strong>48 320 €</strong>
+                  <em>+12,4 %</em>
+                </div>
+                <div className="nw-mini-kpi">
+                  <span>Factures payées</span>
+                  <strong>92 %</strong>
+                  <em>+3,1 %</em>
+                </div>
+              </div>
+              <div className="nw-mini-barres">
+                {[38, 52, 45, 64, 58, 76, 70, 88].map((h, i) => (
+                  <div key={i} style={{ height: `${h}%`, animationDelay: `${i * 70}ms` }} />
+                ))}
+              </div>
             </div>
 
             <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -213,8 +241,8 @@ export default function HomePage() {
                   style={{
                     padding: "8px 10px",
                     borderRadius: 999,
-                    border: "1px solid rgba(148,163,184,0.18)",
-                    background: "rgba(15,23,42,0.6)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    background: "#ffffff",
                     fontSize: 12,
                     opacity: 0.95,
                   }}
@@ -230,10 +258,11 @@ export default function HomePage() {
               {gains.map((g) => (
                 <div
                   key={g.title}
+                  className="nw-lift"
                   style={{
                     borderRadius: 18,
-                    border: "1px solid rgba(148,163,184,0.16)",
-                    background: "rgba(2,6,23,0.35)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    background: "#ffffff",
                     padding: 14,
                   }}
                 >
@@ -245,12 +274,12 @@ export default function HomePage() {
                         borderRadius: 999,
                         display: "grid",
                         placeItems: "center",
-                        background: "radial-gradient(circle at 30% 30%, #38bdf8, #0f172a)",
+                        background: "#eaf2ff",
                       }}
                     >
                       {g.icon}
                     </div>
-                    <div style={{ fontWeight: 1000 }}>{g.title}</div>
+                    <div style={{ fontWeight: 800 }}>{g.title}</div>
                   </div>
                   <p style={{ margin: 0, opacity: 0.88, lineHeight: 1.55, fontSize: 13 }}>{g.text}</p>
                 </div>
@@ -275,7 +304,7 @@ export default function HomePage() {
       <Container>
         <div style={{ textAlign: "center", marginBottom: 14 }}>
           <Kicker>Services IA</Kicker>
-          <h2 style={{ fontSize: 34, fontWeight: 1000, margin: "0 0 10px" }}>Une équipe IA par service</h2>
+          <h2 style={{ fontSize: 34, fontWeight: 800, margin: "0 0 10px" }}>Une équipe IA par service</h2>
           <p style={{ margin: 0, opacity: 0.9, lineHeight: 1.7 }}>
             Cliquez sur un service, puis ouvrez le détail et les automatisations associées.
           </p>
@@ -302,13 +331,13 @@ export default function HomePage() {
               style={{
                 padding: "10px 12px",
                 borderRadius: 14,
-                border: s.slug === activeSlug ? "1px solid rgba(56,189,248,0.75)" : "1px solid rgba(148,163,184,0.18)",
-                background: s.slug === activeSlug ? "rgba(56,189,248,0.12)" : "rgba(15,23,42,0.55)",
-                fontWeight: 1000,
+                border: s.slug === activeSlug ? "1px solid rgba(37,99,235,0.4)" : "1px solid rgba(15,23,42,0.08)",
+                background: s.slug === activeSlug ? "rgba(37,99,235,0.096)" : "#ffffff",
+                fontWeight: 800,
                 fontSize: 13,
-                color: "#f8fafc",
+                color: "#0f172a",
                 cursor: "pointer",
-                boxShadow: s.slug === activeSlug ? "0 0 22px rgba(56,189,248,0.12)" : "none",
+                boxShadow: s.slug === activeSlug ? "0 0 22px rgba(37,99,235,0.096)" : "none",
                 whiteSpace: "nowrap",
               }}
             >
@@ -320,7 +349,7 @@ export default function HomePage() {
         <div ref={panelRef} />
 
         <Glass style={{ padding: 18, borderRadius: 24 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "0.95fr 1.05fr", gap: 18, alignItems: "center" }}>
+          <div className="nw-home-2col" style={{ display: "grid", gridTemplateColumns: "0.95fr 1.05fr", gap: 18, alignItems: "center" }}>
             {/* Visuel composite des 3 personnes */}
 <div
   style={{
@@ -329,7 +358,7 @@ export default function HomePage() {
     borderRadius: 28,
     overflow: "hidden",
     background:
-      "radial-gradient(95% 78% at 50% 18%, rgba(56,189,248,0.24), rgba(0,0,0,0) 72%)",
+      "radial-gradient(95% 78% at 50% 18%, rgba(37,99,235,0.192), rgba(0,0,0,0) 72%)",
   }}
   aria-label={`Équipe ${active?.name || ""}`}
 >
@@ -339,7 +368,7 @@ export default function HomePage() {
       position: "absolute",
       inset: 0,
       background:
-        "linear-gradient(rgba(148,163,184,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.045) 1px, transparent 1px)",
+        "linear-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.08) 1px, transparent 1px)",
       backgroundSize: "24px 24px",
       opacity: 0.55,
       pointerEvents: "none",
@@ -352,7 +381,7 @@ export default function HomePage() {
       position: "absolute",
       inset: 0,
       background:
-        "radial-gradient(circle at 50% 24%, rgba(34,211,238,0.20), transparent 42%)",
+        "radial-gradient(circle at 50% 24%, rgba(37,99,235,0.16), transparent 42%)",
       pointerEvents: "none",
     }}
   />
@@ -366,7 +395,7 @@ export default function HomePage() {
       bottom: 40,
       height: 80,
       borderRadius: 999,
-      background: "rgba(56,189,248,0.10)",
+      background: "rgba(37,99,235,0.08)",
       filter: "blur(26px)",
       pointerEvents: "none",
     }}
@@ -381,7 +410,7 @@ export default function HomePage() {
       bottom: 92,
       height: 1,
       background:
-        "linear-gradient(90deg, transparent, rgba(56,189,248,0.42), transparent)",
+        "linear-gradient(90deg, transparent, rgba(37,99,235,0.336), transparent)",
       pointerEvents: "none",
     }}
   />
@@ -411,7 +440,7 @@ export default function HomePage() {
             width: "auto",
             height: "100%",
             objectFit: "contain",
-            filter: "drop-shadow(0 18px 34px rgba(0,0,0,0.34))",
+            filter: "drop-shadow(0 18px 34px rgba(15,23,42,0.07))",
             transform: "scale(1.16)",
             transformOrigin: "bottom center",
           }}
@@ -427,11 +456,11 @@ export default function HomePage() {
           padding: "8px 12px",
           borderRadius: 999,
           fontSize: 12,
-          fontWeight: 1000,
-          background: "rgba(2,6,23,0.62)",
-          border: "1px solid rgba(148,163,184,0.18)",
+          fontWeight: 800,
+          background: "#ffffff",
+          border: "1px solid rgba(15,23,42,0.08)",
           backdropFilter: "blur(10px)",
-          boxShadow: "0 0 24px rgba(56,189,248,0.12)",
+          boxShadow: "0 0 24px rgba(37,99,235,0.096)",
         }}
       >
         {active.people[1].prenom}
@@ -465,7 +494,7 @@ export default function HomePage() {
             width: "auto",
             height: "100%",
             objectFit: "contain",
-            filter: "drop-shadow(0 28px 48px rgba(0,0,0,0.44))",
+            filter: "drop-shadow(0 28px 48px rgba(15,23,42,0.07))",
             transform: "scale(1.2)",
             transformOrigin: "bottom center",
           }}
@@ -482,11 +511,11 @@ export default function HomePage() {
           padding: "8px 12px",
           borderRadius: 999,
           fontSize: 12,
-          fontWeight: 1000,
-          background: "rgba(2,6,23,0.68)",
-          border: "1px solid rgba(56,189,248,0.30)",
+          fontWeight: 800,
+          background: "#ffffff",
+          border: "1px solid rgba(37,99,235,0.24)",
           backdropFilter: "blur(10px)",
-          boxShadow: "0 0 28px rgba(56,189,248,0.18)",
+          boxShadow: "0 0 28px rgba(37,99,235,0.144)",
         }}
       >
         {active.people[0].prenom}
@@ -519,7 +548,7 @@ export default function HomePage() {
             width: "auto",
             height: "100%",
             objectFit: "contain",
-            filter: "drop-shadow(0 18px 34px rgba(0,0,0,0.34))",
+            filter: "drop-shadow(0 18px 34px rgba(15,23,42,0.07))",
             transform: "scale(1.16)",
             transformOrigin: "bottom center",
           }}
@@ -535,11 +564,11 @@ export default function HomePage() {
           padding: "8px 12px",
           borderRadius: 999,
           fontSize: 12,
-          fontWeight: 1000,
-          background: "rgba(2,6,23,0.62)",
-          border: "1px solid rgba(148,163,184,0.18)",
+          fontWeight: 800,
+          background: "#ffffff",
+          border: "1px solid rgba(15,23,42,0.08)",
           backdropFilter: "blur(10px)",
-          boxShadow: "0 0 24px rgba(56,189,248,0.12)",
+          boxShadow: "0 0 24px rgba(37,99,235,0.096)",
         }}
       >
         {active.people[2].prenom}
@@ -550,7 +579,7 @@ export default function HomePage() {
 
             {/* Texte */}
             <div>
-              <h3 style={{ margin: 0, fontWeight: 1000, fontSize: 24 }}>{active?.name}</h3>
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: 24 }}>{active?.name}</h3>
               <p style={{ margin: "8px 0 0", opacity: 0.9, lineHeight: 1.65 }}>{active?.long || active?.short}</p>
 
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
@@ -560,8 +589,8 @@ export default function HomePage() {
                     style={{
                       padding: "7px 10px",
                       borderRadius: 999,
-                      border: "1px solid rgba(148,163,184,0.18)",
-                      background: "rgba(2,6,23,0.30)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#ffffff",
                       fontSize: 12,
                       opacity: 0.92,
                     }}
@@ -578,7 +607,7 @@ export default function HomePage() {
               </div>
 
               <div style={{ marginTop: 12, opacity: 0.86, fontSize: 13, lineHeight: 1.65 }}>
-                <strong style={{ color: "#38bdf8" }}>Collaborateurs :</strong>{" "}
+                <strong style={{ color: "#2563eb" }}>Collaborateurs :</strong>{" "}
                 {active?.people?.map((p) => p.prenom).join(" · ")}
               </div>
             </div>
@@ -592,7 +621,7 @@ export default function HomePage() {
       <Container>
         <div style={{ textAlign: "center", marginBottom: 14 }}>
           <Kicker>Connexions</Kicker>
-          <h2 style={{ fontSize: 34, fontWeight: 1000, margin: "0 0 10px" }}>
+          <h2 style={{ fontSize: 34, fontWeight: 800, margin: "0 0 10px" }}>
             Connectez vos outils à <span className="nw-accent">NUMÉWEB</span>
           </h2>
           <p style={{ margin: 0, opacity: 0.9, lineHeight: 1.7 }}>
@@ -604,17 +633,19 @@ export default function HomePage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
               gap: 12,
             }}
           >
             {connecteurs.map((c) => (
-              <div
+              <Link
+                href="/automatisations"
                 key={c.id}
+                className="nw-lift"
                 style={{
                   borderRadius: 18,
-                  border: "1px solid rgba(148,163,184,0.16)",
-                  background: "rgba(2,6,23,0.35)",
+                  border: "1px solid rgba(15,23,42,0.08)",
+                  background: "#ffffff",
                   padding: 14,
                   display: "flex",
                   alignItems: "center",
@@ -630,31 +661,32 @@ export default function HomePage() {
                       borderRadius: 10,
                       display: "grid",
                       placeItems: "center",
-                      border: "1px solid rgba(148,163,184,0.18)",
-                      background: "rgba(15,23,42,0.55)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#ffffff",
                     }}
                     aria-hidden="true"
                   >
-                    <img
-                      src={c.logo}
-                      alt={c.name}
+                    <span
+                      role="img"
+                      aria-label={c.name}
                       style={{
-                        width: 22,
-                        height: 22,
-                        objectFit: "contain",
-                        filter: "brightness(0) invert(1)",
+                        width: 18,
+                        height: 18,
+                        background: c.color,
+                        WebkitMask: `url(${c.logo}) center / contain no-repeat`,
+                        mask: `url(${c.logo}) center / contain no-repeat`,
                       }}
                     />
                   </div>
-                  <strong style={{ fontWeight: 1000, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <strong style={{ fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {c.name}
                   </strong>
                 </div>
 
-                <a href="/automatisations" style={{ fontWeight: 1000, color: "#38bdf8" }}>
-                  Voir →
-                </a>
-              </div>
+                <span style={{ fontWeight: 700, color: "#2563eb", flexShrink: 0 }} aria-hidden="true">
+                  →
+                </span>
+              </Link>
             ))}
           </div>
 
@@ -668,9 +700,6 @@ export default function HomePage() {
           </div>
         </Glass>
 
-        <div style={{ textAlign: "center", marginTop: 60, opacity: 0.65, fontSize: 13 }}>
-          © {new Date().getFullYear()} NUMÉWEB — Tous droits réservés
-        </div>
       </Container>
     </main>
   );

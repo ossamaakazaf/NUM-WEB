@@ -25,8 +25,8 @@ export default function ServiceDetailPage({ params }) {
   const landingLikeBg = useMemo(() => {
     return {
       background: `
-        radial-gradient(120% 120% at 50% 25%, rgba(56,189,248,0.16), rgba(0,0,0,0) 55%),
-        linear-gradient(180deg, rgba(15,23,42,0.78), rgba(2,6,23,0.72))
+        radial-gradient(120% 120% at 50% 25%, rgba(37,99,235,0.128), rgba(0,0,0,0) 55%),
+        linear-gradient(180deg, #ffffff, #ffffff)
       `,
     };
   }, []);
@@ -63,16 +63,16 @@ export default function ServiceDetailPage({ params }) {
                     padding: "11px 15px",
                     borderRadius: 14,
                     border: isActive
-                      ? "1px solid rgba(56,189,248,0.58)"
-                      : "1px solid rgba(148,163,184,0.18)",
+                      ? "1px solid rgba(37,99,235,0.4)"
+                      : "1px solid rgba(15,23,42,0.08)",
                     background: isActive
-                      ? "linear-gradient(90deg, rgba(14,165,233,0.18), rgba(34,211,238,0.14))"
-                      : "rgba(15,23,42,0.55)",
-                    color: "#f8fafc",
-                    fontWeight: 1000,
+                      ? "linear-gradient(90deg, rgba(37,99,235,0.144), rgba(37,99,235,0.112))"
+                      : "#ffffff",
+                    color: "#0f172a",
+                    fontWeight: 800,
                     fontSize: 13,
                     boxShadow: isActive
-                      ? "0 0 24px rgba(14,165,233,0.16)"
+                      ? "0 0 24px rgba(37,99,235,0.128)"
                       : "none",
                     textDecoration: "none",
                     whiteSpace: "nowrap",
@@ -90,10 +90,10 @@ export default function ServiceDetailPage({ params }) {
           <h1
             style={{
               fontSize: "clamp(32px, 6vw, 44px)",
-              fontWeight: 1000,
+              fontWeight: 800,
               margin: "0 0 10px",
               lineHeight: 1.1,
-              color: "#f8fafc",
+              color: "#0f172a",
             }}
           >
             Découvrez le pôle <span className="nw-accent">{service.name}</span>
@@ -133,19 +133,19 @@ export default function ServiceDetailPage({ params }) {
                 borderRadius: 14,
                 border:
                   index === activeIndex
-                    ? "1px solid rgba(56,189,248,0.58)"
-                    : "1px solid rgba(148,163,184,0.18)",
+                    ? "1px solid rgba(37,99,235,0.4)"
+                    : "1px solid rgba(15,23,42,0.08)",
                 background:
                   index === activeIndex
-                    ? "rgba(56,189,248,0.12)"
-                    : "rgba(15,23,42,0.55)",
-                color: "#f8fafc",
-                fontWeight: 1000,
+                    ? "rgba(37,99,235,0.096)"
+                    : "#ffffff",
+                color: "#0f172a",
+                fontWeight: 800,
                 fontSize: 13,
                 cursor: "pointer",
                 boxShadow:
                   index === activeIndex
-                    ? "0 0 22px rgba(56,189,248,0.12)"
+                    ? "0 0 22px rgba(37,99,235,0.096)"
                     : "none",
                 whiteSpace: "nowrap",
               }}
@@ -162,7 +162,7 @@ export default function ServiceDetailPage({ params }) {
             borderRadius: 30,
             overflow: "hidden",
             position: "relative",
-            border: "1px solid rgba(148,163,184,0.18)",
+            border: "1px solid rgba(15,23,42,0.08)",
           }}
         >
           <div
@@ -170,7 +170,7 @@ export default function ServiceDetailPage({ params }) {
               position: "absolute",
               inset: 0,
               background:
-                "linear-gradient(rgba(148,163,184,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.05) 1px, transparent 1px)",
+                "linear-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.08) 1px, transparent 1px)",
               backgroundSize: "24px 24px",
               opacity: 0.55,
               pointerEvents: "none",
@@ -182,7 +182,7 @@ export default function ServiceDetailPage({ params }) {
               position: "absolute",
               inset: 0,
               background:
-                "radial-gradient(circle at 50% 26%, rgba(34,211,238,0.16), transparent 35%)",
+                "radial-gradient(circle at 50% 26%, rgba(37,99,235,0.128), transparent 35%)",
               pointerEvents: "none",
             }}
           />
@@ -195,7 +195,7 @@ export default function ServiceDetailPage({ params }) {
               bottom: 86,
               height: 1,
               background:
-                "linear-gradient(90deg, transparent, rgba(56,189,248,0.35), transparent)",
+                "linear-gradient(90deg, transparent, rgba(37,99,235,0.28), transparent)",
               pointerEvents: "none",
             }}
           />
@@ -207,7 +207,7 @@ export default function ServiceDetailPage({ params }) {
                   position: "absolute",
                   inset: 0,
                   background:
-                    "radial-gradient(circle at 50% 62%, rgba(255,255,255,0.08), transparent 28%)",
+                    "radial-gradient(circle at 50% 62%, #f5f9ff, transparent 28%)",
                   pointerEvents: "none",
                 }}
               />
@@ -229,7 +229,7 @@ export default function ServiceDetailPage({ params }) {
                     width: "auto",
                     height: "92%",
                     objectFit: "contain",
-                    filter: "drop-shadow(0 22px 40px rgba(0,0,0,0.42))",
+                    filter: "drop-shadow(0 22px 40px rgba(15,23,42,0.07))",
                   }}
                 />
               </div>
@@ -242,10 +242,10 @@ export default function ServiceDetailPage({ params }) {
                   width: "fit-content",
                   padding: "8px 12px",
                   borderRadius: 999,
-                  background: "rgba(255,255,255,0.07)",
-                  border: "1px solid rgba(148,163,184,0.18)",
+                  background: "#f5f9ff",
+                  border: "1px solid rgba(15,23,42,0.08)",
                   fontSize: 12,
-                  fontWeight: 1000,
+                  fontWeight: 800,
                   marginBottom: 14,
                   backdropFilter: "blur(8px)",
                 }}
@@ -257,9 +257,9 @@ export default function ServiceDetailPage({ params }) {
                 style={{
                   margin: "0 0 10px",
                   fontSize: "clamp(32px, 5vw, 48px)",
-                  fontWeight: 1000,
+                  fontWeight: 800,
                   lineHeight: 1.05,
-                  color: "#f8fafc",
+                  color: "#0f172a",
                 }}
               >
                 Découvrez <span className="nw-accent">{activePerson.prenom}</span>
@@ -269,7 +269,7 @@ export default function ServiceDetailPage({ params }) {
                 style={{
                   fontSize: "clamp(18px, 3vw, 24px)",
                   fontWeight: 800,
-                  color: "rgba(255,255,255,0.92)",
+                  color: "#2563eb",
                   marginBottom: 12,
                 }}
               >
@@ -281,7 +281,7 @@ export default function ServiceDetailPage({ params }) {
                   margin: "0 0 22px",
                   lineHeight: 1.75,
                   fontSize: "clamp(15px, 2.4vw, 17px)",
-                  color: "rgba(255,255,255,0.90)",
+                  color: "#475569",
                   maxWidth: 720,
                 }}
               >
@@ -296,7 +296,7 @@ export default function ServiceDetailPage({ params }) {
               <div
                 style={{
                   height: 1,
-                  background: "rgba(255,255,255,0.12)",
+                  background: "#f5f9ff",
                   margin: "0 0 24px",
                 }}
               />
@@ -308,10 +308,10 @@ export default function ServiceDetailPage({ params }) {
                     style={{
                       padding: "12px 14px",
                       borderRadius: 18,
-                      border: "1px solid rgba(148,163,184,0.16)",
-                      background: "rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#f5f9ff",
                       fontSize: 16,
-                      color: "#f8fafc",
+                      color: "#0f172a",
                       backdropFilter: "blur(8px)",
                     }}
                   >
@@ -323,7 +323,7 @@ export default function ServiceDetailPage({ params }) {
               <div
                 style={{
                   height: 1,
-                  background: "rgba(255,255,255,0.12)",
+                  background: "#f5f9ff",
                   margin: "0 0 24px",
                 }}
               />
@@ -332,7 +332,7 @@ export default function ServiceDetailPage({ params }) {
                 style={{
                   marginBottom: 10,
                   fontSize: 18,
-                  fontWeight: 900,
+                  fontWeight: 700,
                 }}
               >
                 <span className="nw-accent">Ce qu’{pronoun} permet de gagner</span>
@@ -345,10 +345,10 @@ export default function ServiceDetailPage({ params }) {
                     style={{
                       padding: "10px 13px",
                       borderRadius: 999,
-                      border: "1px solid rgba(148,163,184,0.16)",
-                      background: "rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#f5f9ff",
                       fontSize: 14,
-                      color: "#f8fafc",
+                      color: "#0f172a",
                     }}
                   >
                     {gain}
@@ -360,7 +360,7 @@ export default function ServiceDetailPage({ params }) {
                 style={{
                   marginBottom: 8,
                   fontSize: 17,
-                  fontWeight: 900,
+                  fontWeight: 700,
                 }}
               >
                 <span className="nw-accent">{activePerson.scenarioTitle}</span>
@@ -369,12 +369,12 @@ export default function ServiceDetailPage({ params }) {
               <div
                 style={{
                   borderRadius: 22,
-                  border: "1px solid rgba(148,163,184,0.16)",
-                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(15,23,42,0.08)",
+                  background: "#f5f9ff",
                   padding: 18,
                   lineHeight: 1.7,
                   fontSize: 16,
-                  color: "#f8fafc",
+                  color: "#0f172a",
                   backdropFilter: "blur(8px)",
                 }}
               >
@@ -390,14 +390,14 @@ export default function ServiceDetailPage({ params }) {
             padding: 22,
             borderRadius: 24,
             marginTop: 20,
-            border: "1px solid rgba(148,163,184,0.16)",
-            background: "rgba(255,255,255,0.04)",
+            border: "1px solid rgba(15,23,42,0.08)",
+            background: "#f5f9ff",
           }}
         >
           <div
             style={{
               fontSize: 13,
-              fontWeight: 1000,
+              fontWeight: 800,
               letterSpacing: 1,
               textTransform: "uppercase",
               opacity: 0.75,
@@ -411,8 +411,8 @@ export default function ServiceDetailPage({ params }) {
             style={{
               margin: "0 0 14px",
               fontSize: "clamp(24px, 4vw, 30px)",
-              fontWeight: 1000,
-              color: "#f8fafc",
+              fontWeight: 800,
+              color: "#0f172a",
             }}
           >
             {activePerson.prenom}, un collaborateur IA visible, utile et pilotable
@@ -421,7 +421,7 @@ export default function ServiceDetailPage({ params }) {
           <div
             style={{
               height: 1,
-              background: "rgba(255,255,255,0.12)",
+              background: "#f5f9ff",
               margin: "0 0 20px",
             }}
           />
@@ -430,9 +430,9 @@ export default function ServiceDetailPage({ params }) {
             <div
               style={{
                 fontSize: 16,
-                fontWeight: 900,
+                fontWeight: 700,
                 marginBottom: 8,
-                color: "#38bdf8",
+                color: "#2563eb",
               }}
             >
               Présentation
@@ -445,7 +445,7 @@ export default function ServiceDetailPage({ params }) {
           <div
             style={{
               height: 1,
-              background: "rgba(255,255,255,0.10)",
+              background: "#f5f9ff",
               margin: "0 0 20px",
             }}
           />
@@ -454,9 +454,9 @@ export default function ServiceDetailPage({ params }) {
             <div
               style={{
                 fontSize: 16,
-                fontWeight: 900,
+                fontWeight: 700,
                 marginBottom: 8,
-                color: "#38bdf8",
+                color: "#2563eb",
               }}
             >
               Utilité concrète
@@ -469,7 +469,7 @@ export default function ServiceDetailPage({ params }) {
           <div
             style={{
               height: 1,
-              background: "rgba(255,255,255,0.10)",
+              background: "#f5f9ff",
               margin: "0 0 20px",
             }}
           />
@@ -478,9 +478,9 @@ export default function ServiceDetailPage({ params }) {
             <div
               style={{
                 fontSize: 16,
-                fontWeight: 900,
+                fontWeight: 700,
                 marginBottom: 10,
-                color: "#38bdf8",
+                color: "#2563eb",
               }}
             >
               Indicateurs et leviers
@@ -503,8 +503,8 @@ export default function ServiceDetailPage({ params }) {
                   style={{
                     padding: "9px 12px",
                     borderRadius: 999,
-                    border: "1px solid rgba(148,163,184,0.18)",
-                    background: "rgba(2,6,23,0.25)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    background: "#ffffff",
                     fontSize: 13,
                   }}
                 >

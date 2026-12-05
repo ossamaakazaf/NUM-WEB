@@ -97,7 +97,7 @@ export default function SiteRenderer({
               }}
             />
 
-            <span style={{ fontWeight: 1000 }}>
+            <span style={{ fontWeight: 800 }}>
               {configuration?.meta?.titreSite || "Votre marque"}
             </span>
           </div>

@@ -144,10 +144,10 @@ export default function PageCreationSite() {
           <h1
             style={{
               fontSize: "clamp(34px, 6vw, 52px)",
-              fontWeight: 1000,
+              fontWeight: 800,
               margin: "0 0 12px",
               lineHeight: 1.08,
-              color: "#f8fafc",
+              color: "#0f172a",
             }}
           >
             Générez un site web avec <span className="nw-accent">NUMÉWEB</span>
@@ -172,7 +172,7 @@ export default function PageCreationSite() {
             <div
               style={{
                 fontSize: 13,
-                fontWeight: 1000,
+                fontWeight: 800,
                 letterSpacing: 1,
                 textTransform: "uppercase",
                 opacity: 0.75,
@@ -186,7 +186,7 @@ export default function PageCreationSite() {
               style={{
                 margin: "0 0 12px",
                 fontSize: "clamp(24px, 4vw, 30px)",
-                fontWeight: 1000,
+                fontWeight: 800,
               }}
             >
               Décrivez le site à créer
@@ -207,12 +207,12 @@ export default function PageCreationSite() {
                 style={{
                   padding: "12px 18px",
                   borderRadius: 12,
-                  background: "linear-gradient(90deg, #0ea5e9, #22d3ee)",
+                  background: "linear-gradient(135deg, #2563eb, #3b82f6)",
                   color: "#ffffff",
-                  fontWeight: 1000,
+                  fontWeight: 800,
                   cursor: chargement ? "not-allowed" : "pointer",
                   border: "none",
-                  boxShadow: "0 0 24px rgba(14,165,233,0.24)",
+                  boxShadow: "0 0 24px rgba(37,99,235,0.192)",
                   opacity: chargement ? 0.7 : 1,
                 }}
               >
@@ -225,11 +225,11 @@ export default function PageCreationSite() {
                 style={{
                   padding: "12px 18px",
                   borderRadius: 12,
-                  background: "rgba(255,255,255,0.05)",
-                  color: "#f8fafc",
-                  fontWeight: 1000,
+                  background: "#f5f9ff",
+                  color: "#0f172a",
+                  fontWeight: 800,
                   cursor: "pointer",
-                  border: "1px solid rgba(148,163,184,0.18)",
+                  border: "1px solid rgba(15,23,42,0.08)",
                 }}
               >
                 Utiliser l’exemple
@@ -244,7 +244,7 @@ export default function PageCreationSite() {
                   borderRadius: 14,
                   background: "rgba(239,68,68,0.08)",
                   border: "1px solid rgba(239,68,68,0.18)",
-                  color: "#fca5a5",
+                  color: "#b91c1c",
                   lineHeight: 1.6,
                 }}
               >
@@ -257,12 +257,12 @@ export default function PageCreationSite() {
                 style={{
                   marginTop: 20,
                   borderRadius: 20,
-                  border: "1px solid rgba(148,163,184,0.16)",
-                  background: "rgba(255,255,255,0.04)",
+                  border: "1px solid rgba(15,23,42,0.08)",
+                  background: "#f5f9ff",
                   padding: 16,
                 }}
               >
-                <div style={{ fontWeight: 1000, marginBottom: 8 }}>Résumé de la génération</div>
+                <div style={{ fontWeight: 800, marginBottom: 8 }}>Résumé de la génération</div>
                 <div style={{ lineHeight: 1.8, opacity: 0.92 }}>
                   <div><strong>Titre :</strong> {resume.titre}</div>
                   <div><strong>Métier :</strong> {resume.metier}</div>
@@ -279,7 +279,7 @@ export default function PageCreationSite() {
                 <div
                   style={{
                     fontSize: 13,
-                    fontWeight: 1000,
+                    fontWeight: 800,
                     letterSpacing: 1,
                     textTransform: "uppercase",
                     opacity: 0.75,
@@ -318,7 +318,7 @@ export default function PageCreationSite() {
               position: "relative",
               overflow: "hidden",
               background:
-                "radial-gradient(120% 120% at 50% 20%, rgba(56,189,248,0.16), rgba(0,0,0,0) 58%), linear-gradient(180deg, rgba(15,23,42,0.78), rgba(2,6,23,0.72))",
+                "radial-gradient(120% 120% at 50% 20%, rgba(37,99,235,0.128), rgba(0,0,0,0) 58%), linear-gradient(180deg, #ffffff, #ffffff)",
             }}
           >
             <div
@@ -326,7 +326,7 @@ export default function PageCreationSite() {
                 position: "absolute",
                 inset: 0,
                 background:
-                  "linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px)",
+                  "linear-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.08) 1px, transparent 1px)",
                 backgroundSize: "24px 24px",
                 opacity: 0.55,
                 pointerEvents: "none",
@@ -337,7 +337,7 @@ export default function PageCreationSite() {
               <div
                 style={{
                   fontSize: 13,
-                  fontWeight: 1000,
+                  fontWeight: 800,
                   letterSpacing: 1,
                   textTransform: "uppercase",
                   opacity: 0.75,
@@ -357,8 +357,8 @@ export default function PageCreationSite() {
                 <div
                   style={{
                     borderRadius: 22,
-                    border: "1px solid rgba(148,163,184,0.16)",
-                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    background: "#f5f9ff",
                     padding: 24,
                     lineHeight: 1.75,
                     opacity: 0.9,
@@ -376,7 +376,7 @@ export default function PageCreationSite() {
             <div
               style={{
                 fontSize: 13,
-                fontWeight: 1000,
+                fontWeight: 800,
                 letterSpacing: 1,
                 textTransform: "uppercase",
                 opacity: 0.75,
@@ -390,7 +390,7 @@ export default function PageCreationSite() {
               style={{
                 margin: "0 0 12px",
                 fontSize: "clamp(24px, 4vw, 30px)",
-                fontWeight: 1000,
+                fontWeight: 800,
               }}
             >
               Modifier la page <span className="nw-accent">{pageActive.titre}</span>

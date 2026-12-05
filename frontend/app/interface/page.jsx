@@ -143,10 +143,10 @@ export default function InterfacePage() {
           <h1
             style={{
               fontSize: "clamp(34px, 6vw, 52px)",
-              fontWeight: 1000,
+              fontWeight: 800,
               margin: "0 0 12px",
               lineHeight: 1.08,
-              color: "#f8fafc",
+              color: "#0f172a",
             }}
           >
             Pilotez toute votre activité depuis <span className="nw-accent">NUMÉWEB</span>
@@ -180,7 +180,7 @@ export default function InterfacePage() {
             overflow: "hidden",
             marginBottom: 20,
             background:
-              "radial-gradient(120% 120% at 50% 18%, rgba(56,189,248,0.16), rgba(0,0,0,0) 55%), linear-gradient(180deg, rgba(15,23,42,0.78), rgba(2,6,23,0.72))",
+              "radial-gradient(120% 120% at 50% 18%, rgba(37,99,235,0.128), rgba(0,0,0,0) 55%), linear-gradient(180deg, #ffffff, #ffffff)",
           }}
         >
           <div
@@ -188,7 +188,7 @@ export default function InterfacePage() {
               position: "absolute",
               inset: 0,
               background:
-                "linear-gradient(rgba(148,163,184,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.05) 1px, transparent 1px)",
+                "linear-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.08) 1px, transparent 1px)",
               backgroundSize: "24px 24px",
               opacity: 0.55,
               pointerEvents: "none",
@@ -210,7 +210,7 @@ export default function InterfacePage() {
                 <div
                   style={{
                     fontSize: 12,
-                    fontWeight: 1000,
+                    fontWeight: 800,
                     letterSpacing: 1,
                     textTransform: "uppercase",
                     opacity: 0.75,
@@ -219,7 +219,7 @@ export default function InterfacePage() {
                 >
                   Vue d’ensemble
                 </div>
-                <h2 style={{ margin: 0, fontSize: "clamp(24px, 4vw, 34px)", fontWeight: 1000 }}>
+                <h2 style={{ margin: 0, fontSize: "clamp(24px, 4vw, 34px)", fontWeight: 800 }}>
                   Tableau de pilotage intelligent
                 </h2>
               </div>
@@ -231,10 +231,10 @@ export default function InterfacePage() {
                   gap: 10,
                   padding: "10px 14px",
                   borderRadius: 999,
-                  border: "1px solid rgba(148,163,184,0.18)",
-                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(15,23,42,0.08)",
+                  background: "#f5f9ff",
                   fontSize: 13,
-                  fontWeight: 900,
+                  fontWeight: 700,
                 }}
               >
                 <span
@@ -256,8 +256,8 @@ export default function InterfacePage() {
                   key={item.label}
                   style={{
                     borderRadius: 22,
-                    border: "1px solid rgba(148,163,184,0.16)",
-                    background: "rgba(255,255,255,0.05)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    background: "#f5f9ff",
                     padding: 16,
                     backdropFilter: "blur(8px)",
                   }}
@@ -266,9 +266,9 @@ export default function InterfacePage() {
                   <div
                     style={{
                       fontSize: "clamp(24px, 4vw, 32px)",
-                      fontWeight: 1000,
+                      fontWeight: 800,
                       marginTop: 8,
-                      color: "#f8fafc",
+                      color: "#0f172a",
                     }}
                   >
                     {item.valeur}
@@ -279,11 +279,11 @@ export default function InterfacePage() {
                       display: "inline-flex",
                       padding: "6px 10px",
                       borderRadius: 999,
-                      background: "rgba(56,189,248,0.10)",
-                      border: "1px solid rgba(56,189,248,0.18)",
-                      color: "#38bdf8",
+                      background: "rgba(37,99,235,0.08)",
+                      border: "1px solid rgba(37,99,235,0.144)",
+                      color: "#2563eb",
                       fontSize: 12,
-                      fontWeight: 900,
+                      fontWeight: 700,
                     }}
                   >
                     {item.evolution}
@@ -303,7 +303,7 @@ export default function InterfacePage() {
             position: "relative",
             overflow: "hidden",
             background:
-              "radial-gradient(120% 120% at 50% 18%, rgba(56,189,248,0.16), rgba(0,0,0,0) 55%), linear-gradient(180deg, rgba(15,23,42,0.78), rgba(2,6,23,0.72))",
+              "radial-gradient(120% 120% at 50% 18%, rgba(37,99,235,0.128), rgba(0,0,0,0) 55%), linear-gradient(180deg, #ffffff, #ffffff)",
           }}
         >
           <div
@@ -311,7 +311,7 @@ export default function InterfacePage() {
               position: "absolute",
               inset: 0,
               background:
-                "linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px)",
+                "linear-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.08) 1px, transparent 1px)",
               backgroundSize: "24px 24px",
               opacity: 0.5,
               pointerEvents: "none",
@@ -322,7 +322,7 @@ export default function InterfacePage() {
             <div
               style={{
                 fontSize: 13,
-                fontWeight: 1000,
+                fontWeight: 800,
                 letterSpacing: 1,
                 textTransform: "uppercase",
                 opacity: 0.75,
@@ -332,7 +332,7 @@ export default function InterfacePage() {
               Création web
             </div>
 
-            <h2 style={{ margin: "0 0 10px", fontSize: "clamp(24px, 4vw, 32px)", fontWeight: 1000 }}>
+            <h2 style={{ margin: "0 0 10px", fontSize: "clamp(24px, 4vw, 32px)", fontWeight: 800 }}>
               Création et génération de <span className="nw-accent">site web</span>
             </h2>
 
@@ -357,12 +357,12 @@ export default function InterfacePage() {
                     style={{
                       padding: "12px 18px",
                       borderRadius: 12,
-                      background: "linear-gradient(90deg, #0ea5e9, #22d3ee)",
+                      background: "linear-gradient(135deg, #2563eb, #3b82f6)",
                       color: "#ffffff",
-                      fontWeight: 1000,
+                      fontWeight: 800,
                       cursor: "pointer",
                       border: "none",
-                      boxShadow: "0 0 24px rgba(14,165,233,0.24)",
+                      boxShadow: "0 0 24px rgba(37,99,235,0.192)",
                     }}
                   >
                     Générer un site
@@ -374,11 +374,11 @@ export default function InterfacePage() {
                     style={{
                       padding: "12px 18px",
                       borderRadius: 12,
-                      background: "rgba(255,255,255,0.05)",
-                      color: "#f8fafc",
-                      fontWeight: 1000,
+                      background: "#f5f9ff",
+                      color: "#0f172a",
+                      fontWeight: 800,
                       cursor: "pointer",
-                      border: "1px solid rgba(148,163,184,0.18)",
+                      border: "1px solid rgba(15,23,42,0.08)",
                     }}
                   >
                     Exemple
@@ -391,15 +391,15 @@ export default function InterfacePage() {
               <div
                 style={{
                   borderRadius: 22,
-                  border: "1px solid rgba(148,163,184,0.16)",
-                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(15,23,42,0.08)",
+                  background: "#f5f9ff",
                   padding: 18,
                 }}
               >
                 <div
                   style={{
                     fontSize: 13,
-                    fontWeight: 1000,
+                    fontWeight: 800,
                     letterSpacing: 1,
                     textTransform: "uppercase",
                     opacity: 0.75,
@@ -429,10 +429,10 @@ export default function InterfacePage() {
                         marginTop: 14,
                         padding: 12,
                         borderRadius: 16,
-                        background: "rgba(56,189,248,0.08)",
-                        border: "1px solid rgba(56,189,248,0.14)",
-                        color: "#38bdf8",
-                        fontWeight: 900,
+                        background: "rgba(37,99,235,0.064)",
+                        border: "1px solid rgba(37,99,235,0.112)",
+                        color: "#2563eb",
+                        fontWeight: 700,
                       }}
                     >
                       Structure prête à être transformée en site pilotable dans NUMÉWEB.
@@ -455,7 +455,7 @@ export default function InterfacePage() {
             <div
               style={{
                 fontSize: 13,
-                fontWeight: 1000,
+                fontWeight: 800,
                 letterSpacing: 1,
                 textTransform: "uppercase",
                 opacity: 0.75,
@@ -465,7 +465,7 @@ export default function InterfacePage() {
               Services IA actifs
             </div>
 
-            <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 1000 }}>
+            <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 800 }}>
               Vos pôles pilotés dans NUMÉWEB
             </h3>
 
@@ -475,8 +475,8 @@ export default function InterfacePage() {
                   key={service.nom}
                   style={{
                     borderRadius: 22,
-                    border: "1px solid rgba(148,163,184,0.16)",
-                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    background: "#f5f9ff",
                     padding: 16,
                   }}
                 >
@@ -490,7 +490,7 @@ export default function InterfacePage() {
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 1000, fontSize: 18 }}>{service.nom}</div>
+                      <div style={{ fontWeight: 800, fontSize: 18 }}>{service.nom}</div>
                       <div style={{ opacity: 0.82, marginTop: 4, fontSize: 14 }}>
                         Responsable : <span className="nw-accent">{service.responsable}</span>
                       </div>
@@ -510,7 +510,7 @@ export default function InterfacePage() {
                             : "1px solid rgba(245,158,11,0.18)",
                         color: service.statut === "Actif" ? "#22c55e" : "#f59e0b",
                         fontSize: 12,
-                        fontWeight: 1000,
+                        fontWeight: 800,
                       }}
                     >
                       {service.statut}
@@ -518,7 +518,7 @@ export default function InterfacePage() {
                   </div>
 
                   <div style={{ marginTop: 12, fontSize: 14, opacity: 0.9 }}>
-                    <strong style={{ color: "#38bdf8" }}>Indicateur principal :</strong> {service.kpi}
+                    <strong style={{ color: "#2563eb" }}>Indicateur principal :</strong> {service.kpi}
                   </div>
 
                   <div style={{ marginTop: 8, fontSize: 14, opacity: 0.88, lineHeight: 1.65 }}>
@@ -534,7 +534,7 @@ export default function InterfacePage() {
               <div
                 style={{
                   fontSize: 13,
-                  fontWeight: 1000,
+                  fontWeight: 800,
                   letterSpacing: 1,
                   textTransform: "uppercase",
                   opacity: 0.75,
@@ -544,7 +544,7 @@ export default function InterfacePage() {
                 Alertes prioritaires
               </div>
 
-              <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 1000 }}>
+              <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 800 }}>
                 Ce qui nécessite votre attention
               </h3>
 
@@ -570,7 +570,7 @@ export default function InterfacePage() {
               <div
                 style={{
                   fontSize: 13,
-                  fontWeight: 1000,
+                  fontWeight: 800,
                   letterSpacing: 1,
                   textTransform: "uppercase",
                   opacity: 0.75,
@@ -580,7 +580,7 @@ export default function InterfacePage() {
                 Recommandations IA
               </div>
 
-              <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 1000 }}>
+              <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 800 }}>
                 Actions suggérées par NUMÉWEB
               </h3>
 
@@ -591,8 +591,8 @@ export default function InterfacePage() {
                     style={{
                       padding: 14,
                       borderRadius: 18,
-                      border: "1px solid rgba(56,189,248,0.14)",
-                      background: "rgba(56,189,248,0.06)",
+                      border: "1px solid rgba(37,99,235,0.112)",
+                      background: "rgba(37,99,235,0.048)",
                       lineHeight: 1.6,
                     }}
                   >
@@ -608,7 +608,7 @@ export default function InterfacePage() {
           <div
             style={{
               fontSize: 13,
-              fontWeight: 1000,
+              fontWeight: 800,
               letterSpacing: 1,
               textTransform: "uppercase",
               opacity: 0.75,
@@ -618,7 +618,7 @@ export default function InterfacePage() {
             Outils connectés
           </div>
 
-          <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 1000 }}>
+          <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 800 }}>
             NUMÉWEB centralise votre écosystème
           </h3>
 
@@ -628,8 +628,8 @@ export default function InterfacePage() {
                 key={outil.nom}
                 style={{
                   borderRadius: 20,
-                  border: "1px solid rgba(148,163,184,0.16)",
-                  background: "rgba(255,255,255,0.04)",
+                  border: "1px solid rgba(15,23,42,0.08)",
+                  background: "#f5f9ff",
                   padding: 16,
                 }}
               >
@@ -641,7 +641,7 @@ export default function InterfacePage() {
                     alignItems: "center",
                   }}
                 >
-                  <div style={{ fontWeight: 1000 }}>{outil.nom}</div>
+                  <div style={{ fontWeight: 800 }}>{outil.nom}</div>
                   <div
                     style={{
                       padding: "6px 10px",
@@ -650,7 +650,7 @@ export default function InterfacePage() {
                       border: "1px solid rgba(34,197,94,0.18)",
                       color: "#22c55e",
                       fontSize: 12,
-                      fontWeight: 1000,
+                      fontWeight: 800,
                     }}
                   >
                     {outil.statut}
@@ -669,7 +669,7 @@ export default function InterfacePage() {
           <div
             style={{
               fontSize: 13,
-              fontWeight: 1000,
+              fontWeight: 800,
               letterSpacing: 1,
               textTransform: "uppercase",
               opacity: 0.75,
@@ -679,7 +679,7 @@ export default function InterfacePage() {
             Exemples de tableaux de bord KPI
           </div>
 
-          <h3 style={{ margin: "0 0 16px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 1000 }}>
+          <h3 style={{ margin: "0 0 16px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 800 }}>
             Des vues adaptées à chaque service
           </h3>
 
@@ -687,12 +687,12 @@ export default function InterfacePage() {
             <div
               style={{
                 borderRadius: 22,
-                border: "1px solid rgba(148,163,184,0.16)",
-                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(15,23,42,0.08)",
+                background: "#f5f9ff",
                 padding: 16,
               }}
             >
-              <div style={{ fontWeight: 1000, fontSize: 18, marginBottom: 12 }}>
+              <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 12 }}>
                 <span className="nw-accent">Tableau de bord Marketing</span>
               </div>
               <div className="nw-interface-mini-grid">
@@ -701,13 +701,13 @@ export default function InterfacePage() {
                     key={item.label}
                     style={{
                       borderRadius: 16,
-                      border: "1px solid rgba(148,163,184,0.14)",
-                      background: "rgba(2,6,23,0.28)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#ffffff",
                       padding: 12,
                     }}
                   >
                     <div style={{ fontSize: 12, opacity: 0.75 }}>{item.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 1000, marginTop: 6 }}>{item.valeur}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, marginTop: 6 }}>{item.valeur}</div>
                   </div>
                 ))}
               </div>
@@ -716,12 +716,12 @@ export default function InterfacePage() {
             <div
               style={{
                 borderRadius: 22,
-                border: "1px solid rgba(148,163,184,0.16)",
-                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(15,23,42,0.08)",
+                background: "#f5f9ff",
                 padding: 16,
               }}
             >
-              <div style={{ fontWeight: 1000, fontSize: 18, marginBottom: 12 }}>
+              <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 12 }}>
                 <span className="nw-accent">Tableau de bord Commercial</span>
               </div>
               <div className="nw-interface-mini-grid">
@@ -730,13 +730,13 @@ export default function InterfacePage() {
                     key={item.label}
                     style={{
                       borderRadius: 16,
-                      border: "1px solid rgba(148,163,184,0.14)",
-                      background: "rgba(2,6,23,0.28)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#ffffff",
                       padding: 12,
                     }}
                   >
                     <div style={{ fontSize: 12, opacity: 0.75 }}>{item.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 1000, marginTop: 6 }}>{item.valeur}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, marginTop: 6 }}>{item.valeur}</div>
                   </div>
                 ))}
               </div>
@@ -745,12 +745,12 @@ export default function InterfacePage() {
             <div
               style={{
                 borderRadius: 22,
-                border: "1px solid rgba(148,163,184,0.16)",
-                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(15,23,42,0.08)",
+                background: "#f5f9ff",
                 padding: 16,
               }}
             >
-              <div style={{ fontWeight: 1000, fontSize: 18, marginBottom: 12 }}>
+              <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 12 }}>
                 <span className="nw-accent">Tableau de bord Support client</span>
               </div>
               <div className="nw-interface-mini-grid">
@@ -759,13 +759,13 @@ export default function InterfacePage() {
                     key={item.label}
                     style={{
                       borderRadius: 16,
-                      border: "1px solid rgba(148,163,184,0.14)",
-                      background: "rgba(2,6,23,0.28)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#ffffff",
                       padding: 12,
                     }}
                   >
                     <div style={{ fontSize: 12, opacity: 0.75 }}>{item.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 1000, marginTop: 6 }}>{item.valeur}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, marginTop: 6 }}>{item.valeur}</div>
                   </div>
                 ))}
               </div>
@@ -774,12 +774,12 @@ export default function InterfacePage() {
             <div
               style={{
                 borderRadius: 22,
-                border: "1px solid rgba(148,163,184,0.16)",
-                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(15,23,42,0.08)",
+                background: "#f5f9ff",
                 padding: 16,
               }}
             >
-              <div style={{ fontWeight: 1000, fontSize: 18, marginBottom: 12 }}>
+              <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 12 }}>
                 <span className="nw-accent">Tableau de bord Finance</span>
               </div>
               <div className="nw-interface-mini-grid">
@@ -788,13 +788,13 @@ export default function InterfacePage() {
                     key={item.label}
                     style={{
                       borderRadius: 16,
-                      border: "1px solid rgba(148,163,184,0.14)",
-                      background: "rgba(2,6,23,0.28)",
+                      border: "1px solid rgba(15,23,42,0.08)",
+                      background: "#ffffff",
                       padding: 12,
                     }}
                   >
                     <div style={{ fontSize: 12, opacity: 0.75 }}>{item.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 1000, marginTop: 6 }}>{item.valeur}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, marginTop: 6 }}>{item.valeur}</div>
                   </div>
                 ))}
               </div>
