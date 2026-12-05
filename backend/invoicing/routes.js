@@ -3,7 +3,6 @@
 // Tant que les comptes utilisateurs n'existent pas, ces routes sont protégées
 // par une clé d'API (variable INVOICING_API_KEY, en-tête x-api-key).
 
-const crypto = require('crypto');
 const express = require('express');
 const { celebrate, Joi } = require('celebrate');
 const { invoiceDraft } = require('./schema');
@@ -11,30 +10,22 @@ const { computeInvoice } = require('./compute');
 const { nextInvoiceNumber } = require('./numbering');
 const { buildCiiXml } = require('./cii');
 const { buildFacturXPdf } = require('./pdf');
-
-function requireApiKey(req, res, next) {
-  const expected = process.env.INVOICING_API_KEY;
-  if (!expected) {
-    return res
-      .status(503)
-      .json({ ok: false, error: 'Facturation non configurée' });
-  }
-  const given = Buffer.from(String(req.get('x-api-key') || ''));
-  const wanted = Buffer.from(expected);
-  if (
-    given.length !== wanted.length ||
-    !crypto.timingSafeEqual(given, wanted)
-  ) {
-    return res.status(401).json({ ok: false, error: 'Clé d’API invalide' });
-  }
-  next();
-}
+const { requireApiKey } = require('./auth');
+const { labelOf } = require('../einvoicing/lifecycle');
+const { addInvoiceActions } = require('../einvoicing/routes');
 
 function toInvoice(row) {
   return {
     id: Number(row.id),
     status: row.status,
+    direction: row.direction,
     number: row.number,
+    platform: row.platform,
+    platformId: row.platform_id,
+    lifecycleCode: row.lifecycle_code,
+    lifecycleLabel: row.lifecycle_code ? labelOf(row.lifecycle_code) : null,
+    sentAt: row.sent_at,
+    paidAt: row.paid_at,
     sellerSiren: row.seller_siren,
     buyerSiren: row.buyer_siren,
     totalHt: Number(row.total_ht),
@@ -97,17 +88,19 @@ function createInvoicingRouter({ getPool }) {
       query: Joi.object({
         limit: Joi.number().integer().min(1).max(100).default(20),
         offset: Joi.number().integer().min(0).default(0),
-        status: Joi.string().valid('draft', 'issued'),
+        status: Joi.string().valid('draft', 'issued', 'received'),
+        direction: Joi.string().valid('outgoing', 'incoming'),
       }),
     }),
     async (req, res, next) => {
       try {
-        const { limit, offset, status } = req.query;
+        const { limit, offset, status, direction } = req.query;
         const r = await getPool().query(
           `select * from invoices
            where ($3::text is null or status = $3)
+             and ($4::text is null or direction = $4)
            order by created_at desc limit $1 offset $2`,
-          [limit, offset, status || null],
+          [limit, offset, status || null, direction || null],
         );
         res.json({ ok: true, items: r.rows.map(toInvoice), limit, offset });
       } catch (err) {
@@ -168,6 +161,8 @@ function createInvoicingRouter({ getPool }) {
     }
   });
 
+  addInvoiceActions(router, { getPool });
+
   // Téléchargement d'une facture émise : Factur-X (PDF/A-3 + XML) ou XML CII seul
   async function loadIssued(req, res) {
     const r = await getPool().query('select * from invoices where id = $1', [
@@ -185,13 +180,20 @@ function createInvoicingRouter({ getPool }) {
       });
       return null;
     }
-    return toInvoice(row);
+    return { ...toInvoice(row), sourceXml: row.source_xml };
   }
 
   router.get('/:id/facturx.pdf', idParam, async (req, res, next) => {
     try {
       const invoice = await loadIssued(req, res);
       if (!invoice) return;
+      if (invoice.direction === 'incoming') {
+        return res.status(409).json({
+          ok: false,
+          error:
+            'PDF non disponible pour une facture reçue : téléchargez le XML d’origine',
+        });
+      }
       const { pdf } = await buildFacturXPdf(invoice);
       res
         .type('application/pdf')
@@ -212,7 +214,7 @@ function createInvoicingRouter({ getPool }) {
           'Content-Disposition',
           `attachment; filename="${invoice.number}.xml"`,
         )
-        .send(buildCiiXml(invoice));
+        .send(invoice.sourceXml || buildCiiXml(invoice));
     } catch (err) {
       next(err);
     }
@@ -221,4 +223,4 @@ function createInvoicingRouter({ getPool }) {
   return router;
 }
 
-module.exports = { createInvoicingRouter, requireApiKey };
+module.exports = { createInvoicingRouter };

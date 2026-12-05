@@ -9,6 +9,7 @@ require('dotenv').config({
 const dnsCb = require('dns'); // pour pg.defaults.lookup (fallback IPv4)
 const dns = require('dns').promises; // pour résoudre l’IPv4 au démarrage
 const { Pool } = require('pg');
+require('./db').configurePgTypes();
 const { createApp } = require('./app');
 
 // ===== DB (initialisée après IPv4 resolve)

@@ -9,6 +9,10 @@ const rateLimit = require('express-rate-limit');
 const { celebrate, Joi, errors: celebrateErrors } = require('celebrate');
 const compression = require('compression');
 const { createInvoicingRouter } = require('./invoicing/routes');
+const {
+  createPlatformRouter,
+  createEReportingRouter,
+} = require('./einvoicing/routes');
 
 function createApp({ getPool }) {
   const app = express();
@@ -133,6 +137,8 @@ function createApp({ getPool }) {
 
   // ===== Facturation
   app.use('/api/v1/invoices', createInvoicingRouter({ getPool }));
+  app.use('/api/v1/platform', createPlatformRouter({ getPool }));
+  app.use('/api/v1/ereporting', createEReportingRouter({ getPool }));
 
   // ===== Celebrate errors AVANT 404
   app.use(celebrateErrors());
