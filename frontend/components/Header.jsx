@@ -1,96 +1,174 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { NAVIGATION } from "../lib/navigation";
+
+function estActif(pathname, href) {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+function Chevron() {
+  return (
+    <svg className="nw-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M5 7.5 10 12.5 15 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default function Header() {
-  const navItems = [
-    { label: "Accueil", href: "/" },
-    { label: "Services", href: "/services" },
-    { label: "Interface", href: "/interface" },
-    { label: "Automatisations", href: "/automatisations" },
-    { label: "Factures", href: "/factures" },
-    { label: "Assistant Finance", href: "/assistant-finance" },
-    { label: "Abonnements", href: "/abonnements" },
-  ];
+  const pathname = usePathname() || "/";
+  const [ouvert, setOuvert] = useState(null); // menu déroulant ouvert (bureau)
+  const [mobile, setMobile] = useState(false);
+  const [defile, setDefile] = useState(false);
+  const [progression, setProgression] = useState(0);
+  const fermeture = useRef(null);
+  const navRef = useRef(null);
+
+  // Ferme les menus quand on change de page (sans effet, cf. règle react-hooks).
+  const [page, setPage] = useState(pathname);
+  if (page !== pathname) {
+    setPage(pathname);
+    setOuvert(null);
+    setMobile(false);
+  }
+
+  useEffect(() => {
+    function onScroll() {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      setDefile(h.scrollTop > 8);
+      setProgression(max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0);
+    }
+    function onKey(e) {
+      if (e.key === "Escape") {
+        setOuvert(null);
+        setMobile(false);
+      }
+    }
+    function onClick(e) {
+      if (navRef.current && !navRef.current.contains(e.target)) setOuvert(null);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
+
+  function entrer(label) {
+    clearTimeout(fermeture.current);
+    setOuvert(label);
+  }
+  function sortir() {
+    clearTimeout(fermeture.current);
+    fermeture.current = setTimeout(() => setOuvert(null), 140);
+  }
 
   return (
-    <header
-      style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 50,
-        backdropFilter: "blur(14px)",
-        background: "rgba(2, 8, 26, 0.72)",
-        borderBottom: "1px solid rgba(148,163,184,0.14)",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 1180,
-          margin: "0 auto",
-          padding: "14px 20px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-        }}
-      >
-        <Link
-          href="/"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            color: "#f8fafc",
-            fontWeight: 1000,
-            letterSpacing: 0.4,
-            flexShrink: 0,
-          }}
-        >
-          <img
-            src="/logo-numeweb.png"
-            alt="NUMÉWEB"
-            style={{
-              width: 40,
-              height: 40,
-              objectFit: "contain",
-              display: "block",
-              filter: "drop-shadow(0 0 14px rgba(56,189,248,0.35))",
-            }}
-          />
-
+    <header className={`nw-header${defile ? " nw-defile" : ""}`}>
+      <div className="nw-header-inner">
+        <Link href="/" className="nw-logo" aria-label="NUMÉWEB, accueil">
+          <img src="/logo-numeweb.png" alt="" />
           <span>NUMÉWEB</span>
         </Link>
 
-        <nav
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-            justifyContent: "flex-end",
-          }}
-        >
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              style={{
-                padding: "9px 11px",
-                borderRadius: 999,
-                color: "#f8fafc",
-                fontSize: 13,
-                fontWeight: 900,
-                opacity: 0.88,
-                border: "1px solid rgba(148,163,184,0.12)",
-                background: "rgba(255,255,255,0.03)",
-              }}
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav className="nw-nav" ref={navRef} aria-label="Navigation principale">
+          {NAVIGATION.map((item) =>
+            item.enfants ? (
+              <div
+                key={item.label}
+                className={`nw-nav-item${ouvert === item.label ? " ouvert" : ""}`}
+                onMouseEnter={() => entrer(item.label)}
+                onMouseLeave={sortir}
+              >
+                <button
+                  type="button"
+                  className={`nw-nav-lien${item.enfants.some((e) => estActif(pathname, e.href)) ? " actif" : ""}`}
+                  aria-expanded={ouvert === item.label}
+                  onClick={() => setOuvert(ouvert === item.label ? null : item.label)}
+                >
+                  {item.label}
+                  <Chevron />
+                </button>
+                <div className="nw-menu" role="menu">
+                  {item.enfants.map((e) => (
+                    <Link
+                      key={e.href}
+                      href={e.href}
+                      role="menuitem"
+                      className={`nw-menu-lien${pathname === e.href ? " actif" : ""}`}
+                    >
+                      <span className="nw-menu-icone" aria-hidden="true">{e.icone}</span>
+                      <span>
+                        <div className="nw-menu-titre">{e.label}</div>
+                        <div className="nw-menu-desc">{e.desc}</div>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div key={item.href} className="nw-nav-item">
+                <Link href={item.href} className={`nw-nav-lien${estActif(pathname, item.href) ? " actif" : ""}`}>
+                  {item.label}
+                </Link>
+              </div>
+            )
+          )}
         </nav>
+
+        <div className="nw-header-actions">
+          <Link href="/factures" className="nw-cta">
+            Espace de gestion <span aria-hidden="true">→</span>
+          </Link>
+          <button
+            type="button"
+            className={`nw-burger${mobile ? " ouvert" : ""}`}
+            aria-label={mobile ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={mobile}
+            onClick={() => setMobile(!mobile)}
+          >
+            <span />
+          </button>
+        </div>
       </div>
+
+      <div className={`nw-mobile${mobile ? " ouvert" : ""}`}>
+        <div className="nw-mobile-inner">
+          {NAVIGATION.map((item) =>
+            item.enfants ? (
+              <div key={item.label}>
+                <div className="nw-mobile-groupe">{item.label}</div>
+                {item.enfants.map((e) => (
+                  <Link key={e.href} href={e.href} className={`nw-menu-lien${pathname === e.href ? " actif" : ""}`}>
+                    <span className="nw-menu-icone" aria-hidden="true">{e.icone}</span>
+                    <span>
+                      <div className="nw-menu-titre">{e.label}</div>
+                      <div className="nw-menu-desc">{e.desc}</div>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <Link key={item.href} href={item.href} className={`nw-nav-lien${estActif(pathname, item.href) ? " actif" : ""}`}>
+                {item.label}
+              </Link>
+            )
+          )}
+          <Link href="/factures" className="nw-cta" style={{ justifyContent: "center", marginTop: 10 }}>
+            Espace de gestion →
+          </Link>
+        </div>
+      </div>
+
+      <div className="nw-progress" style={{ width: `${progression}%` }} aria-hidden="true" />
     </header>
   );
 }
