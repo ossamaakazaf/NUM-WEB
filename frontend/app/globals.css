@@ -1334,3 +1334,47 @@ select {
 .nw-site-logo img {
   display: block;
 }
+/* ===== Espace de gestion (factures, assistant Finance) ===== */
+.nw-h1 { font-size: 36px; font-weight: 1000; margin: 0 0 14px; }
+.nw-h2 { font-size: 18px; font-weight: 900; margin: 0 0 10px; }
+.nw-muted { opacity: 0.7; font-size: 13px; }
+.nw-form { display: grid; gap: 10px; }
+.nw-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.nw-grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.nw-label { font-size: 12px; font-weight: 800; opacity: 0.8; display: block; margin-bottom: 4px; }
+.nw-input, .nw-select, .nw-textarea {
+  width: 100%; padding: 9px 11px; border-radius: 10px; color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(2, 6, 23, 0.55); outline: none;
+}
+.nw-input:focus, .nw-select:focus, .nw-textarea:focus { border-color: rgba(56, 189, 248, 0.7); }
+.nw-select option { background: #0f172a; }
+.nw-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  padding: 9px 13px; border-radius: 12px; font-weight: 900; color: #f8fafc; white-space: nowrap;
+  border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(2, 6, 23, 0.4);
+}
+.nw-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.nw-btn-primaire { border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.16); }
+.nw-btn-danger { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.12); }
+.nw-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nw-erreur { color: #fca5a5; font-size: 13px; font-weight: 700; }
+.nw-succes { color: #86efac; font-size: 13px; font-weight: 700; }
+.nw-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.nw-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .65; padding: 8px; }
+.nw-table td { padding: 10px 8px; border-top: 1px solid rgba(148, 163, 184, 0.12); vertical-align: top; }
+.nw-table tr.nw-clic { cursor: pointer; }
+.nw-table tr.nw-clic:hover td { background: rgba(56, 189, 248, 0.06); }
+.nw-num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.nw-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; border: 1px solid rgba(148,163,184,.25); }
+.nw-badge-bleu { color: #7dd3fc; border-color: rgba(56,189,248,.45); }
+.nw-badge-vert { color: #86efac; border-color: rgba(34,197,94,.45); }
+.nw-badge-rouge { color: #fca5a5; border-color: rgba(248,113,113,.45); }
+.nw-badge-orange { color: #fdba74; border-color: rgba(251,146,60,.45); }
+.nw-kpi-valeur { font-size: 24px; font-weight: 1000; margin-top: 4px; }
+.nw-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.nw-tab { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(148,163,184,.2); cursor: pointer; font-weight: 800; font-size: 13px; background: transparent; color: #f8fafc; }
+.nw-tab-actif { border-color: rgba(56,189,248,.6); background: rgba(56,189,248,.14); }
+.nw-chat { display: grid; gap: 10px; }
+.nw-bulle { padding: 10px 13px; border-radius: 14px; line-height: 1.55; font-size: 14px; white-space: pre-wrap; max-width: 85%; }
+.nw-bulle-moi { justify-self: end; background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.35); }
+.nw-bulle-ia { justify-self: start; background: rgba(15,23,42,.85); border: 1px solid rgba(148,163,184,.2); }
