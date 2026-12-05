@@ -8,6 +8,8 @@ export default function Header() {
     { label: "Services", href: "/services" },
     { label: "Interface", href: "/interface" },
     { label: "Automatisations", href: "/automatisations" },
+    { label: "Factures", href: "/factures" },
+    { label: "Assistant Finance", href: "/assistant-finance" },
     { label: "Abonnements", href: "/abonnements" },
   ];
 

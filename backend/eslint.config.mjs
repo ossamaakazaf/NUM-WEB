@@ -12,6 +12,7 @@ export default [
         __dirname: 'readonly',
         console: 'readonly',
         URL: 'readonly',
+        Buffer: 'readonly',
       },
     },
     rules: {

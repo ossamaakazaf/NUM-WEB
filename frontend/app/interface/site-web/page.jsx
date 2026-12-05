@@ -548,7 +548,7 @@ export default function PageCreationSite() {
 
               {cta && (
                 <div className="nw-editeur-card">
-                  <div className="nw-editeur-titre">Bouton d'action</div>
+                  <div className="nw-editeur-titre">Bouton d&apos;action</div>
 
                   <label className="nw-editeur-label">Titre</label>
                   <input

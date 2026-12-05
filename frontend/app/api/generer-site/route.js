@@ -6,6 +6,9 @@ function getOpenAIClient() {
   });
 }
 
+// Durée max de la fonction (secondes) : génération texte + images.
+export const maxDuration = 60;
+
 const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL || "gpt-4.1-mini";
 const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-1-mini";
 
@@ -157,7 +160,7 @@ function getSectionsToIllustrate(configuration) {
   return result;
 }
 
-async function genererImagePourSection(section, meta, pageTitle) {
+async function genererImagePourSection(client, section, meta, pageTitle) {
   const promptImage = `
 Crée une image ultra premium, professionnelle, réaliste et précise pour un site web.
 Métier : ${meta.metier}
@@ -333,22 +336,27 @@ Génère le site complet.
 
     const sectionsToIllustrate = getSectionsToIllustrate(configuration);
 
-    for (const entry of sectionsToIllustrate) {
-      const page = configuration.pages[entry.pageIndex];
-      const section = page.sections[entry.sectionIndex];
+    // Les images sont générées en parallèle pour rester sous la limite de durée
+    // des fonctions serverless (Vercel).
+    await Promise.all(
+      sectionsToIllustrate.map(async (entry) => {
+        const page = configuration.pages[entry.pageIndex];
+        const section = page.sections[entry.sectionIndex];
 
-      try {
-        const imageDataUrl = await genererImagePourSection(
-          section,
-          configuration.meta,
-          page.titre
-        );
-        section.image = imageDataUrl || null;
-      } catch (imageError) {
-        console.error("Erreur génération image :", imageError?.message || imageError);
-        section.image = null;
-      }
-    }
+        try {
+          const imageDataUrl = await genererImagePourSection(
+            client,
+            section,
+            configuration.meta,
+            page.titre
+          );
+          section.image = imageDataUrl || null;
+        } catch (imageError) {
+          console.error("Erreur génération image :", imageError?.message || imageError);
+          section.image = null;
+        }
+      })
+    );
 
     return Response.json({ configuration });
   } catch (error) {
