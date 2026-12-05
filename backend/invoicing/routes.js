@@ -9,6 +9,8 @@ const { celebrate, Joi } = require('celebrate');
 const { invoiceDraft } = require('./schema');
 const { computeInvoice } = require('./compute');
 const { nextInvoiceNumber } = require('./numbering');
+const { buildCiiXml } = require('./cii');
+const { buildFacturXPdf } = require('./pdf');
 
 function requireApiKey(req, res, next) {
   const expected = process.env.INVOICING_API_KEY;
@@ -163,6 +165,56 @@ function createInvoicingRouter({ getPool }) {
       next(err);
     } finally {
       client.release();
+    }
+  });
+
+  // Téléchargement d'une facture émise : Factur-X (PDF/A-3 + XML) ou XML CII seul
+  async function loadIssued(req, res) {
+    const r = await getPool().query('select * from invoices where id = $1', [
+      req.params.id,
+    ]);
+    const row = r.rows[0];
+    if (!row) {
+      res.status(404).json({ ok: false, error: 'Facture introuvable' });
+      return null;
+    }
+    if (row.status === 'draft') {
+      res.status(409).json({
+        ok: false,
+        error: 'La facture doit être émise avant d’être téléchargée',
+      });
+      return null;
+    }
+    return toInvoice(row);
+  }
+
+  router.get('/:id/facturx.pdf', idParam, async (req, res, next) => {
+    try {
+      const invoice = await loadIssued(req, res);
+      if (!invoice) return;
+      const { pdf } = await buildFacturXPdf(invoice);
+      res
+        .type('application/pdf')
+        .set('Content-Disposition', `inline; filename="${invoice.number}.pdf"`)
+        .send(Buffer.from(pdf));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/:id/cii.xml', idParam, async (req, res, next) => {
+    try {
+      const invoice = await loadIssued(req, res);
+      if (!invoice) return;
+      res
+        .type('application/xml')
+        .set(
+          'Content-Disposition',
+          `attachment; filename="${invoice.number}.xml"`,
+        )
+        .send(buildCiiXml(invoice));
+    } catch (err) {
+      next(err);
     }
   });
 
