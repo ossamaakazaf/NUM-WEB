@@ -15,6 +15,9 @@ export async function middleware(req) {
   return NextResponse.redirect(url);
 }
 
+// Runtime Node.js : sur Vercel, le middleware Edge échoue
+// (« ReferenceError: __dirname is not defined », MIDDLEWARE_INVOCATION_FAILED).
 export const config = {
+  runtime: "nodejs",
   matcher: ["/factures/:path*", "/assistant-finance/:path*", "/api/factures/:path*", "/api/assistant-finance/:path*"],
 };
