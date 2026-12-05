@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import { notFound } from "next/navigation";
 import { Container, Kicker, Glass, PrimaryBtnLink, BtnLink } from "../../../components/Ui";
 import { SERVICES } from "../../../lib/services";
@@ -13,11 +13,11 @@ export default function ServiceDetailPage({ params }) {
     notFound();
   }
 
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [slug]);
+  // La sélection est mémorisée avec le slug : en changeant de service,
+  // on revient automatiquement au premier profil.
+  const [selection, setSelection] = useState({ slug, index: 0 });
+  const activeIndex = selection.slug === slug ? selection.index : 0;
+  const setActiveIndex = (index) => setSelection({ slug, index });
 
   const activePerson = service.people[activeIndex];
   const pronoun = activePerson.gender === "f" ? "elle" : "il";
