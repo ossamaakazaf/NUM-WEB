@@ -8,6 +8,7 @@ const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const { celebrate, Joi, errors: celebrateErrors } = require('celebrate');
 const compression = require('compression');
+const { createInvoicingRouter } = require('./invoicing/routes');
 
 function createApp({ getPool }) {
   const app = express();
@@ -129,6 +130,9 @@ function createApp({ getPool }) {
       res.status(500).json({ ok: false, error: err.message });
     }
   });
+
+  // ===== Facturation
+  app.use('/api/v1/invoices', createInvoicingRouter({ getPool }));
 
   // ===== Celebrate errors AVANT 404
   app.use(celebrateErrors());
