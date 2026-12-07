@@ -18,6 +18,6 @@ export async function GET(req) {
       }),
     });
   } catch (e) {
-    return Response.json({ ok: false, error: e.message || "Analyse impossible" }, { status: 502 });
+    return Response.json({ ok: false, error: e.message || "Analyse impossible" }, { status: e.status === 401 ? 401 : 502 });
   }
 }

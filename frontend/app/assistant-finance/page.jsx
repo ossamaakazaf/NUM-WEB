@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Container, Kicker, Glass, BtnLink } from "../../components/Ui";
-import { chargerVendeur, CLE_BROUILLON, euros, dateFr } from "../../lib/factures";
+import { CLE_BROUILLON, euros, dateFr, chargerCompte, vendeurDuCompte, redirigerConnexion } from "../../lib/factures";
 import { modeleRelance } from "../../lib/finance/analyse.mjs";
 import { BarresCA, BarreBalance, CourbeTresorerie } from "../../components/finance/Graphiques";
 import Markdown from "../../components/finance/Markdown";
+
+// Entreprise du compte connecté (signature des relances)
+const VendeurContext = createContext(null);
 
 const ONGLETS = [
   { cle: "apercu", libelle: "Vue d’ensemble", icone: "📊" },
@@ -123,7 +126,7 @@ function Apercu({ a, allerA, demander }) {
 
 function Relance({ r, demander }) {
   const [ouvert, setOuvert] = useState(false);
-  const modele = modeleRelance(r, chargerVendeur());
+  const modele = modeleRelance(r, useContext(VendeurContext));
   const [objet, setObjet] = useState(modele.objet);
   const [corps, setCorps] = useState(modele.corps);
   const [copie, setCopie] = useState(false);
@@ -411,6 +414,11 @@ export default function AssistantFinancePage() {
     setSoldeEtat(v);
   };
 
+  const [vendeur, setVendeur] = useState(null);
+  useEffect(() => {
+    chargerCompte().then((compte) => setVendeur(vendeurDuCompte(compte)));
+  }, []);
+
   const [essai, setEssai] = useState(0);
   const charger = () => setEssai((n) => n + 1);
 
@@ -419,6 +427,7 @@ export default function AssistantFinancePage() {
     fetch(`/api/assistant-finance/analyse?solde=${solde}&ventes=${ventes ? 1 : 0}`, { cache: "no-store" })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
+        if (res.status === 401) redirigerConnexion();
         if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
         return data;
       })
@@ -445,9 +454,10 @@ export default function AssistantFinancePage() {
       const res = await fetch("/api/assistant-finance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: suite, vendeur: chargerVendeur(), soldeInitial: solde || null }),
+        body: JSON.stringify({ messages: suite, vendeur, soldeInitial: solde || null }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401) redirigerConnexion();
       if (!res.ok) throw new Error(data.error || "Erreur de l’assistant.");
       setMessages([...suite, { role: "assistant", content: data.reply }]);
       if (data.brouillon) setBrouillon(data.brouillon);
@@ -461,6 +471,7 @@ export default function AssistantFinancePage() {
   const nbRelances = analyse?.relances?.length || 0;
 
   return (
+    <VendeurContext.Provider value={vendeur}>
     <main>
       <Container>
         <div className="nw-entete-finance">
@@ -526,5 +537,6 @@ export default function AssistantFinancePage() {
         )}
       </Container>
     </main>
+    </VendeurContext.Provider>
   );
 }

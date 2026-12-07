@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAVIGATION } from "../lib/navigation";
+import MenuCompte, { useCompte, deconnecter } from "./MenuCompte";
 
 function estActif(pathname, href) {
   if (href === "/") return pathname === "/";
@@ -20,6 +21,7 @@ function Chevron() {
 
 export default function Header() {
   const pathname = usePathname() || "/";
+  const compte = useCompte();
   const [ouvert, setOuvert] = useState(null); // menu déroulant ouvert (bureau)
   const [mobile, setMobile] = useState(false);
   const [defile, setDefile] = useState(false);
@@ -125,6 +127,7 @@ export default function Header() {
         </nav>
 
         <div className="nw-header-actions">
+          <MenuCompte compte={compte} />
           <Link href="/factures" className="nw-cta">
             Espace de gestion <span aria-hidden="true">→</span>
           </Link>
@@ -165,6 +168,15 @@ export default function Header() {
           <Link href="/factures" className="nw-cta" style={{ justifyContent: "center", marginTop: 10 }}>
             Espace de gestion →
           </Link>
+          {compte ? (
+            <button type="button" className="nw-nav-lien" style={{ marginTop: 6 }} onClick={deconnecter}>
+              Se déconnecter ({compte.company.name})
+            </button>
+          ) : compte === null ? (
+            <Link href="/inscription" className="nw-nav-lien" style={{ marginTop: 6, textAlign: "center" }}>
+              Créer un compte
+            </Link>
+          ) : null}
         </div>
       </div>
 

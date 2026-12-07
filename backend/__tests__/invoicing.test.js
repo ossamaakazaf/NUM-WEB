@@ -104,7 +104,61 @@ describe('API /api/v1/invoices', () => {
     delete process.env.INVOICING_API_KEY;
   });
 
-  const appWith = (pool) => createApp({ getPool: () => pool });
+  const ACCOUNT = {
+    userId: 1,
+    email: 'a@numeweb.fr',
+    name: 'Ana',
+    role: 'owner',
+    companyId: 10,
+    companyName: 'NUMÉWEB SAS',
+    siren: SELLER_SIREN,
+  };
+  // Session valide par défaut ; resolveSession remplacé pour les tests
+  const appWith = (pool, account = ACCOUNT) =>
+    createApp({ getPool: () => pool, resolveSession: async () => account });
+  // La facture demandée appartient à l'entreprise (contrôle de /:id)
+  const owns = { query: async () => ({ rows: [{}] }) };
+
+  it('refuse sans session (401)', async () => {
+    const res = await request(appWith({}, null))
+      .get('/api/v1/invoices')
+      .set('x-api-key', KEY);
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('session');
+  });
+
+  it('ne liste que les factures de l’entreprise connectée', async () => {
+    const query = vi.fn(async () => ({ rows: [] }));
+    await request(appWith({ query }))
+      .get('/api/v1/invoices')
+      .set('x-api-key', KEY);
+    expect(query.mock.calls[0][0]).toContain('company_id = $5');
+    expect(query.mock.calls[0][1][4]).toBe(10);
+  });
+
+  it('cache la facture d’une autre entreprise (404)', async () => {
+    const query = vi.fn(async () => ({ rows: [] }));
+    const res = await request(appWith({ query }))
+      .get('/api/v1/invoices/5')
+      .set('x-api-key', KEY);
+    expect(res.status).toBe(404);
+    expect(query).toHaveBeenCalledWith(
+      'select 1 from invoices where id = $1 and company_id = $2',
+      ['5', 10],
+    );
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuse un vendeur qui n’est pas l’entreprise connectée', async () => {
+    const d = draft();
+    d.seller.siren = BUYER_SIREN;
+    const res = await request(appWith({}))
+      .post('/api/v1/invoices')
+      .set('x-api-key', KEY)
+      .send(d);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain(SELLER_SIREN);
+  });
 
   it('refuse sans clé d’API', async () => {
     const res = await request(appWith({}))
@@ -184,6 +238,7 @@ describe('API /api/v1/invoices', () => {
           total_vat: params[3],
           total_ttc: params[4],
           data: params[5],
+          company_id: params[6],
         },
       ],
     }));
@@ -195,6 +250,7 @@ describe('API /api/v1/invoices', () => {
     expect(res.body.invoice.status).toBe('draft');
     expect(res.body.invoice.totalTtc).toBe(1111.62);
     expect(res.body.invoice.vatBreakdown).toHaveLength(2);
+    expect(query.mock.calls[0][1][6]).toBe(10);
   });
 
   it('émet une facture et attribue le numéro', async () => {
@@ -215,7 +271,7 @@ describe('API /api/v1/invoices', () => {
         return { rows: [] };
       }),
     };
-    const res = await request(appWith({ connect: async () => client }))
+    const res = await request(appWith({ ...owns, connect: async () => client }))
       .post('/api/v1/invoices/7/issue')
       .set('x-api-key', KEY);
     expect(res.status).toBe(200);
@@ -233,7 +289,7 @@ describe('API /api/v1/invoices', () => {
           : { rows: [] },
       ),
     };
-    const res = await request(appWith({ connect: async () => client }))
+    const res = await request(appWith({ ...owns, connect: async () => client }))
       .post('/api/v1/invoices/7/issue')
       .set('x-api-key', KEY);
     expect(res.status).toBe(409);

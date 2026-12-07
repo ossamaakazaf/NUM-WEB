@@ -20,7 +20,9 @@ export async function toutesLesFactures() {
     const items = [];
     for (let offset = 0; offset < 2000; offset += 100) {
       const l = await backendJson(`/invoices?limit=100&offset=${offset}&direction=${sens}`);
-      if (!l.ok) throw new Error(l.data?.error || "Serveur de facturation indisponible");
+      if (!l.ok) {
+        throw Object.assign(new Error(l.data?.error || "Serveur de facturation indisponible"), { status: l.status });
+      }
       items.push(...l.data.items);
       if (l.data.items.length < 100) break;
     }
@@ -247,7 +249,7 @@ export async function executerOutil(nom, args, contexte) {
       vatExemptionReason: args.motifExoneration,
       notes: args.notes,
     };
-    if (!vendeur?.siren) {
+    if (!vendeur?.siren || !vendeur?.address?.line1) {
       return {
         brouillon,
         avertissement:

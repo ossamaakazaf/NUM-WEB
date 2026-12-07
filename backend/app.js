@@ -13,8 +13,12 @@ const {
   createPlatformRouter,
   createEReportingRouter,
 } = require('./einvoicing/routes');
+const { createAuthRouter } = require('./auth/routes');
+const { resolveSession: defaultResolveSession } = require('./auth/sessions');
+const { requireApiKey, clientKey } = require('./invoicing/auth');
 
-function createApp({ getPool }) {
+// resolveSession(pool, jeton) → compte connecté ou null (remplaçable dans les tests)
+function createApp({ getPool, resolveSession = defaultResolveSession }) {
   const app = express();
 
   app.set('trust proxy', 1); // Render est derrière un proxy
@@ -44,6 +48,7 @@ function createApp({ getPool }) {
       max: 120,
       standardHeaders: true,
       legacyHeaders: false,
+      keyGenerator: clientKey,
     }),
   );
 
@@ -90,8 +95,10 @@ function createApp({ getPool }) {
   );
 
   // ===== Listing paginé
+  // Liste des e-mails : réservée au serveur (clé d'API)
   app.get(
     '/api/v1/subscribers',
+    requireApiKey,
     celebrate({
       query: Joi.object({
         limit: Joi.number().integer().min(1).max(100).default(20),
@@ -135,10 +142,12 @@ function createApp({ getPool }) {
     }
   });
 
-  // ===== Facturation
-  app.use('/api/v1/invoices', createInvoicingRouter({ getPool }));
-  app.use('/api/v1/platform', createPlatformRouter({ getPool }));
-  app.use('/api/v1/ereporting', createEReportingRouter({ getPool }));
+  // ===== Comptes et facturation (chaque entreprise ne voit que ses données)
+  const deps = { getPool, resolveSession };
+  app.use('/api/v1/auth', createAuthRouter(deps));
+  app.use('/api/v1/invoices', createInvoicingRouter(deps));
+  app.use('/api/v1/platform', createPlatformRouter(deps));
+  app.use('/api/v1/ereporting', createEReportingRouter(deps));
 
   // ===== Celebrate errors AVANT 404
   app.use(celebrateErrors());

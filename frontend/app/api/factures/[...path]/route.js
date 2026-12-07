@@ -1,5 +1,7 @@
-// Relais vers l'API de facturation du backend (ajoute la clé côté serveur).
-import { BACKEND_URL } from "../../../../lib/server/backend";
+// Relais vers l'API de facturation du backend : ajoute la clé serveur et la
+// session de l'utilisateur (le backend ne renvoie que les données de son entreprise).
+import { BACKEND_URL, backendHeaders } from "../../../../lib/server/backend";
+import { SESSION_COOKIE, clearSessionCookie, clientIp } from "../../../../lib/server/session";
 
 const ALLOWED = /^(invoices|platform|ereporting)(\/|$)/;
 
@@ -15,7 +17,7 @@ async function relay(req, { params }) {
       method: req.method,
       cache: "no-store",
       headers: {
-        "x-api-key": process.env.INVOICING_API_KEY || "",
+        ...backendHeaders({ token: req.cookies.get(SESSION_COOKIE)?.value, ip: clientIp(req.headers) }),
         "Content-Type": "application/json",
       },
       body: req.method === "GET" ? undefined : await req.text(),
@@ -25,6 +27,8 @@ async function relay(req, { params }) {
       const v = res.headers.get(h);
       if (v) headers.set(h, v);
     }
+    // Session expirée : on efface le cookie, la page renverra vers /connexion
+    if (res.status === 401) headers.append("Set-Cookie", clearSessionCookie());
     return new Response(res.body, { status: res.status, headers });
   } catch {
     return Response.json(

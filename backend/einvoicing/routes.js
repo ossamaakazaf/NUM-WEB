@@ -6,6 +6,7 @@
 const express = require('express');
 const { celebrate, Joi } = require('celebrate');
 const { requireApiKey } = require('../invoicing/auth');
+const { requireSession } = require('../auth/sessions');
 const { getPlatform } = require('./platforms');
 const { LIFECYCLE, BUYER_STATUSES } = require('./lifecycle');
 const service = require('./service');
@@ -98,9 +99,23 @@ function addInvoiceActions(router, { getPool }) {
   );
 }
 
-function createPlatformRouter({ getPool }) {
+// Le SIREN déclaré est celui de l'entreprise connectée (par défaut s'il est omis)
+function ownSiren(req, res) {
+  const siren = req.body.sellerSiren || req.account.siren;
+  if (siren !== req.account.siren) {
+    res.status(400).json({
+      ok: false,
+      error: `Le SIREN doit être celui de votre entreprise (${req.account.siren})`,
+    });
+    return null;
+  }
+  return siren;
+}
+
+function createPlatformRouter({ getPool, resolveSession }) {
   const router = express.Router();
   router.use(requireApiKey);
+  router.use(requireSession({ getPool, resolve: resolveSession }));
 
   router.get('/', (_req, res) => {
     res.json({ ok: true, platform: getPlatform().name, lifecycle: LIFECYCLE });
@@ -139,15 +154,16 @@ function createPlatformRouter({ getPool }) {
   return router;
 }
 
-function createEReportingRouter({ getPool }) {
+function createEReportingRouter({ getPool, resolveSession }) {
   const router = express.Router();
   router.use(requireApiKey);
+  router.use(requireSession({ getPool, resolve: resolveSession }));
 
   router.post(
     '/entries',
     celebrate({
       body: Joi.object({
-        sellerSiren: sirenField.required(),
+        sellerSiren: sirenField,
         kind: Joi.string()
           .valid('b2c_sale', 'international_sale', 'payment')
           .required(),
@@ -163,7 +179,13 @@ function createEReportingRouter({ getPool }) {
       }),
     }),
     handle(async (req, res) => {
-      const entry = await service.addEReportingEntry(getPool(), req.body);
+      const sellerSiren = ownSiren(req, res);
+      if (!sellerSiren) return;
+      const entry = await service.addEReportingEntry(getPool(), {
+        ...req.body,
+        sellerSiren,
+        companyId: req.account.companyId,
+      });
       res.status(201).json({ ok: true, entry });
     }),
   );
@@ -178,8 +200,8 @@ function createEReportingRouter({ getPool }) {
     }),
     handle(async (req, res) => {
       const r = await getPool().query(
-        'select * from ereporting_entries order by operation_date desc, id desc limit $1 offset $2',
-        [req.query.limit, req.query.offset],
+        'select * from ereporting_entries where company_id = $3 order by operation_date desc, id desc limit $1 offset $2',
+        [req.query.limit, req.query.offset, req.account.companyId],
       );
       res.json({ ok: true, items: r.rows });
     }),
@@ -189,15 +211,18 @@ function createEReportingRouter({ getPool }) {
     '/reports',
     celebrate({
       body: Joi.object({
-        sellerSiren: sirenField.required(),
+        sellerSiren: sirenField,
         periodStart: Joi.date().iso().required(),
         periodEnd: Joi.date().iso().min(Joi.ref('periodStart')).required(),
       }),
     }),
     handle(async (req, res) => {
+      const sellerSiren = ownSiren(req, res);
+      if (!sellerSiren) return;
       const iso = (d) => new Date(d).toISOString().slice(0, 10);
       const report = await service.sendEReport(getPool(), getPlatform(), {
-        sellerSiren: req.body.sellerSiren,
+        sellerSiren,
+        companyId: req.account.companyId,
         periodStart: iso(req.body.periodStart),
         periodEnd: iso(req.body.periodEnd),
       });
@@ -207,9 +232,10 @@ function createEReportingRouter({ getPool }) {
 
   router.get(
     '/reports',
-    handle(async (_req, res) => {
+    handle(async (req, res) => {
       const r = await getPool().query(
-        'select * from ereporting_reports order by created_at desc limit 50',
+        'select * from ereporting_reports where company_id = $1 order by created_at desc limit 50',
+        [req.account.companyId],
       );
       res.json({ ok: true, items: r.rows });
     }),

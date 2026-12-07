@@ -8,6 +8,7 @@ export async function api(path, { method = "GET", body } = {}) {
     cache: "no-store",
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) redirigerConnexion();
   if (!res.ok) {
     const details = data?.validation?.body?.message;
     throw new Error(details || data?.error || data?.message || `Erreur ${res.status}`);
@@ -63,6 +64,28 @@ export const chargerVendeur = () => {
   }
 };
 export const sauverVendeur = (v) => localStorage.setItem(CLE_VENDEUR, JSON.stringify(v));
+
+// Session expirée : retour à la page de connexion, puis à la page en cours
+export function redirigerConnexion() {
+  const suite = window.location.pathname + window.location.search;
+  window.location.assign(`/connexion?suite=${encodeURIComponent(suite)}`);
+}
+
+// Compte connecté : { user, company } ou null
+export async function chargerCompte() {
+  const res = await fetch("/api/compte", { cache: "no-store" }).catch(() => null);
+  if (!res?.ok) return null;
+  return res.json().catch(() => null);
+}
+
+// Vendeur des factures = entreprise du compte. Les coordonnées mémorisées dans
+// ce navigateur ne sont reprises que si elles concernent la même entreprise.
+export function vendeurDuCompte(compte) {
+  const memorise = chargerVendeur();
+  if (!compte?.company) return memorise;
+  const { name, siren } = compte.company;
+  return memorise?.siren === siren ? { ...memorise, siren } : { name, siren };
+}
 
 // Brouillon proposé par l'assistant Finance (transmis via sessionStorage)
 export const CLE_BROUILLON = "numeweb.brouillon";

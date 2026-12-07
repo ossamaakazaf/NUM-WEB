@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
-import { ACCESS_COOKIE, isValidAccessToken } from "./lib/server/access";
+import { SESSION_COOKIE } from "./lib/server/session";
 
-// Protège l'espace de gestion (factures, assistant Finance) et ses API.
-export async function middleware(req) {
-  const token = req.cookies.get(ACCESS_COOKIE)?.value;
-  if (await isValidAccessToken(token)) return NextResponse.next();
+// Espace de gestion : réservé aux visiteurs connectés. Le middleware vérifie
+// seulement la présence du cookie ; le backend valide la session à chaque appel
+// (une session expirée renvoie 401 et la page redirige vers /connexion).
+export function middleware(req) {
+  if (req.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
 
   if (req.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.json({ ok: false, error: "Accès non autorisé" }, { status: 401 });
+    return NextResponse.json({ ok: false, code: "session", error: "Connectez-vous pour continuer." }, { status: 401 });
   }
   const url = req.nextUrl.clone();
   url.pathname = "/connexion";
-  url.searchParams.set("suite", req.nextUrl.pathname);
+  url.search = "";
+  url.searchParams.set("suite", req.nextUrl.pathname + req.nextUrl.search);
   return NextResponse.redirect(url);
 }
 

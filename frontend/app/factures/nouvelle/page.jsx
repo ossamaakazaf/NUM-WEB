@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
-import { api, euros, CATEGORIES, TAUX_TVA, chargerVendeur, sauverVendeur, CLE_BROUILLON } from "../../../lib/factures";
+import { api, euros, CATEGORIES, TAUX_TVA, sauverVendeur, CLE_BROUILLON, chargerCompte, vendeurDuCompte } from "../../../lib/factures";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const dansJours = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -41,7 +41,15 @@ function Partie({ titre, valeur, onChange, vendeur }) {
         </Champ>
         <div className="nw-grid2">
           <Champ label="SIREN *">
-            <input className="nw-input" value={valeur.siren} onChange={(e) => set("siren", e.target.value)} placeholder="9 chiffres" required />
+            <input
+              className="nw-input"
+              value={valeur.siren}
+              onChange={(e) => set("siren", e.target.value)}
+              placeholder="9 chiffres"
+              required
+              readOnly={vendeur}
+              title={vendeur ? "SIREN de votre compte" : undefined}
+            />
           </Champ>
           <Champ label="N° TVA intracommunautaire">
             <input className="nw-input" value={valeur.vatNumber || ""} onChange={(e) => set("vatNumber", e.target.value)} placeholder="Calculé si vide" />
@@ -97,15 +105,21 @@ export default function NouvelleFacturePage() {
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
 
-  // Vendeur mémorisé et brouillon de l'assistant : lisibles seulement après le montage
+  // Vendeur = entreprise du compte (coordonnées mémorisées si même SIREN)
   useEffect(() => {
-    const v = chargerVendeur();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (v) setVendeur((old) => ({ ...old, ...v }));
+    chargerCompte().then((compte) => {
+      const v = vendeurDuCompte(compte);
+      if (v) setVendeur((old) => ({ ...old, ...v }));
+    });
+  }, []);
+
+  // Brouillon de l'assistant : lisible seulement après le montage
+  useEffect(() => {
     try {
       const b = JSON.parse(sessionStorage.getItem(CLE_BROUILLON) || "null");
       if (b) {
         sessionStorage.removeItem(CLE_BROUILLON);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (b.buyer) setClient({ ...partieVide, ...b.buyer, address: { ...adresseVide, ...(b.buyer.address || {}) } });
         if (b.lines?.length) setLignes(b.lines.map((l) => ({ ...ligneVide(), ...l })));
         if (b.operationCategory) setCategorie(b.operationCategory);

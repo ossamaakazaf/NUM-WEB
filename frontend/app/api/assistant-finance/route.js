@@ -1,6 +1,7 @@
 // Assistant IA Finance : conversation + appels d'outils sur les données de facturation.
 import OpenAI from "openai";
 import { OUTILS, executerOutil } from "../../../lib/server/assistantFinance";
+import { backendJson } from "../../../lib/server/backend";
 
 export const maxDuration = 60;
 
@@ -57,9 +58,17 @@ export async function POST(req) {
     return Response.json({ ok: false, error: "Message vide." }, { status: 400 });
   }
 
+  // Le vendeur est toujours l'entreprise du compte connecté
+  const moi = await backendJson("/auth/me");
+  if (!moi.ok) {
+    return Response.json({ ok: false, error: moi.data?.error || "Session expirée." }, { status: moi.status });
+  }
+  const { name, siren } = moi.data.company;
+  const vendeur = body.vendeur?.siren === siren ? { ...body.vendeur, siren } : { name, siren };
+
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   const solde = body.soldeInitial == null ? NaN : Number(body.soldeInitial);
-  const contexte = { vendeur: body.vendeur || null, soldeInitial: Number.isFinite(solde) ? solde : null };
+  const contexte = { vendeur, soldeInitial: Number.isFinite(solde) ? solde : null };
   let brouillon = null;
 
   try {

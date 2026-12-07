@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
-import { api, euros, dateFr, CATEGORIES, TAUX_TVA, chargerVendeur } from "../../../lib/factures";
+import { api, euros, dateFr, CATEGORIES, TAUX_TVA, chargerCompte } from "../../../lib/factures";
 
 const TYPES = {
   b2c_sale: "Vente à un particulier (B2C)",
@@ -45,11 +45,9 @@ export default function EReportingPage() {
     charger();
   }, [charger]);
 
-  // Le SIREN mémorisé n'est lisible qu'après le montage (localStorage)
+  // SIREN de l'entreprise du compte connecté
   useEffect(() => {
-    const v = chargerVendeur();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (v?.siren) setSiren(v.siren);
+    chargerCompte().then((compte) => compte?.company && setSiren(compte.company.siren));
   }, []);
 
   async function ajouter(e) {
@@ -113,7 +111,7 @@ export default function EReportingPage() {
             <form className="nw-form" onSubmit={ajouter}>
               <div>
                 <label className="nw-label">SIREN de votre entreprise *</label>
-                <input className="nw-input" value={siren} onChange={(e) => setSiren(e.target.value)} required />
+                <input className="nw-input" value={siren} readOnly title="SIREN de votre compte" required />
               </div>
               <div className="nw-grid2">
                 <div>

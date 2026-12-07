@@ -28,8 +28,12 @@ La plateforme `sandbox` simule une plateforme agréée (données en mémoire). P
 plateforme, ajouter un adaptateur dans `backend/einvoicing/platforms/` (interface décrite dans
 `index.js`).
 
-L'espace de gestion est protégé par `NUMEWEB_ACCESS_CODE` (frontend) et `INVOICING_API_KEY`
-(backend) en attendant les comptes utilisateurs.
+**Comptes utilisateurs** : chaque entreprise crée son compte sur `/inscription` (raison sociale,
+SIREN, e-mail, mot de passe). Elle ne voit que ses factures et son e-reporting, et le vendeur de
+ses factures est toujours son SIREN. Les mots de passe sont hachés avec scrypt ; le jeton de
+session reste dans un cookie HttpOnly côté Next.js et seule son empreinte est en base
+(`backend/auth/`). Le navigateur n'appelle jamais le backend directement : le serveur Next.js
+ajoute `INVOICING_API_KEY` et la session à chaque appel.
 
 ## Démarrage local
 

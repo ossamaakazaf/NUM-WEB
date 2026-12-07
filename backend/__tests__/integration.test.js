@@ -15,8 +15,13 @@ describe.skipIf(!url)(
     const KEY = 'cle-integration';
     let pool;
     let app;
-    const api = (method, p) =>
-      request(app)[method](`/api/v1${p}`).set('x-api-key', KEY);
+    let token; // session de NUMÉWEB SAS (vendeur 732829320)
+    const as = (t) => (method, p) =>
+      request(app)
+        [method](`/api/v1${p}`)
+        .set('x-api-key', KEY)
+        .set('Authorization', `Bearer ${t}`);
+    const api = (method, p) => as(token)(method, p);
 
     beforeAll(async () => {
       const { Pool } = require('pg');
@@ -40,6 +45,24 @@ describe.skipIf(!url)(
       await pool.query(schema); // idempotent
       const { createApp } = require('../app');
       app = createApp({ getPool: () => pool });
+
+      // Donnée d'avant les comptes : rattachée à l'entreprise à l'inscription
+      await pool.query(
+        `insert into ereporting_entries(seller_siren, kind, operation_date, operation_category, vat_rate, amount_ht, amount_vat)
+         values ('732829320', 'payment', '2026-11-02', 'services', 20, 10, 2)`,
+      );
+      const reg = await request(app)
+        .post('/api/v1/auth/register')
+        .set('x-api-key', KEY)
+        .send({
+          companyName: 'NUMÉWEB SAS',
+          siren: '732 829 320',
+          name: 'Ana',
+          email: 'Ana@NumeWeb.fr',
+          password: 'un-mot-de-passe-solide',
+        });
+      expect(reg.status).toBe(201);
+      token = reg.body.token;
     });
 
     afterAll(async () => {
@@ -63,6 +86,50 @@ describe.skipIf(!url)(
       ],
       paymentTerms: { latePenaltyRate: 12.15 },
     };
+
+    it('inscrit, connecte, déconnecte', async () => {
+      const auth = (p) =>
+        request(app).post(`/api/v1/auth${p}`).set('x-api-key', KEY);
+      const again = await auth('/register').send({
+        companyName: 'Autre',
+        siren: '732829320',
+        name: 'Bob',
+        email: 'bob@autre.fr',
+        password: 'un-mot-de-passe-solide',
+      });
+      expect(again.status).toBe(409); // SIREN déjà pris
+      const sameEmail = await auth('/register').send({
+        companyName: 'Autre',
+        siren: '552100554',
+        name: 'Bob',
+        email: 'ana@numeweb.fr',
+        password: 'un-mot-de-passe-solide',
+      });
+      expect(sameEmail.status).toBe(409);
+
+      expect(
+        (
+          await auth('/login').send({
+            email: 'ana@numeweb.fr',
+            password: 'faux-mot-de-passe',
+          })
+        ).status,
+      ).toBe(401);
+      const login = await auth('/login').send({
+        email: 'ANA@numeweb.fr',
+        password: 'un-mot-de-passe-solide',
+      });
+      expect(login.status).toBe(200);
+      expect(login.body.company.siren).toBe('732829320');
+      const me = await as(login.body.token)('get', '/auth/me');
+      expect(me.body.user.email).toBe('ana@numeweb.fr');
+      await as(login.body.token)('post', '/auth/logout');
+      expect((await as(login.body.token)('get', '/auth/me')).status).toBe(401);
+      expect((await as(token)('get', '/auth/me')).status).toBe(200);
+
+      const stored = await pool.query('select password_hash from nw_users');
+      expect(stored.rows[0].password_hash).not.toContain('solide');
+    });
 
     it('crée, émet, numérote sans trou, envoie, suit et encaisse une facture', async () => {
       const a = await api('post', '/invoices').send(draft);
@@ -163,6 +230,46 @@ describe.skipIf(!url)(
       expect(
         (await api('post', '/ereporting/reports').send(period)).status,
       ).toBe(409);
+
+      // L'opération d'avant les comptes a été rattachée à l'entreprise
+      const all = await api('get', '/ereporting/entries');
+      expect(all.body.items).toHaveLength(3);
+    });
+
+    it('isole les données de chaque entreprise', async () => {
+      const other = await request(app)
+        .post('/api/v1/auth/register')
+        .set('x-api-key', KEY)
+        .send({
+          companyName: 'Client SARL',
+          siren: '552100554',
+          name: 'Chloé',
+          email: 'chloe@client.fr',
+          password: 'un-autre-mot-de-passe',
+        });
+      const them = as(other.body.token);
+
+      const mine = await api('get', '/invoices');
+      expect(mine.body.items.length).toBeGreaterThan(0);
+      const id = mine.body.items[0].id;
+
+      expect((await them('get', '/invoices')).body.items).toEqual([]);
+      for (const [m, p] of [
+        ['get', `/invoices/${id}`],
+        ['get', `/invoices/${id}/facturx.pdf`],
+        ['get', `/invoices/${id}/events`],
+        ['post', `/invoices/${id}/issue`],
+        ['post', `/invoices/${id}/paid`],
+      ]) {
+        expect((await them(m, p).send({})).status).toBe(404);
+      }
+      expect((await them('get', '/ereporting/entries')).body.items).toEqual([]);
+      expect((await them('get', '/ereporting/reports')).body.items).toEqual([]);
+      // Elle ne peut pas facturer au nom de NUMÉWEB SAS
+      expect((await them('post', '/invoices').send(draft)).status).toBe(400);
+      expect(
+        (await api('get', '/invoices')).body.items.map((i) => i.id),
+      ).toEqual(mine.body.items.map((i) => i.id));
     });
   },
 );

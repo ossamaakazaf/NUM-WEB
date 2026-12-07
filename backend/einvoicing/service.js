@@ -94,8 +94,9 @@ async function syncIncoming(db, platform) {
       const r = await db.query(
         `insert into invoices(status, direction, number, seller_siren, buyer_siren,
            total_ht, total_vat, total_ttc, data, platform, platform_id, lifecycle_code,
-           issued_at, source_xml)
-         values ('received', 'incoming', $1, $2, $3, $4, $5, $6, $7, $8, $9, 203, $10, $11)
+           issued_at, source_xml, company_id)
+         values ('received', 'incoming', $1, $2, $3, $4, $5, $6, $7, $8, $9, 203, $10, $11,
+           (select id from nw_companies where siren = $3))
          on conflict do nothing
          returning id`,
         [
@@ -178,8 +179,8 @@ async function addEReportingEntry(db, entry) {
   );
   const r = await db.query(
     `insert into ereporting_entries(seller_siren, kind, operation_date, operation_category,
-       vat_rate, amount_ht, amount_vat, country, description)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning *`,
+       vat_rate, amount_ht, amount_vat, country, description, company_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
     [
       entry.sellerSiren,
       entry.kind,
@@ -190,6 +191,7 @@ async function addEReportingEntry(db, entry) {
       entry.amountVat ?? vat,
       entry.country || null,
       entry.description || null,
+      entry.companyId ?? null,
     ],
   );
   return r.rows[0];
@@ -200,7 +202,7 @@ async function addEReportingEntry(db, entry) {
 async function sendEReport(
   db,
   platform,
-  { sellerSiren, periodStart, periodEnd },
+  { sellerSiren, companyId, periodStart, periodEnd },
 ) {
   const r = await db.query(
     `select operation_date::text as date, kind, operation_category as category,
@@ -209,8 +211,9 @@ async function sendEReport(
             count(*)::int as count, array_agg(id) as ids
      from ereporting_entries
      where seller_siren = $1 and operation_date between $2 and $3 and report_id is null
+       and company_id is not distinct from $4
      group by 1, 2, 3, 4 order by 1, 2, 3, 4`,
-    [sellerSiren, periodStart, periodEnd],
+    [sellerSiren, periodStart, periodEnd, companyId ?? null],
   );
   if (r.rows.length === 0)
     throw new HttpError(409, 'Aucune opération à déclarer sur cette période');
@@ -229,8 +232,8 @@ async function sendEReport(
   try {
     await client.query('begin');
     const rep = await client.query(
-      `insert into ereporting_reports(seller_siren, period_start, period_end, platform, platform_id, payload)
-       values ($1, $2, $3, $4, $5, $6) returning *`,
+      `insert into ereporting_reports(seller_siren, period_start, period_end, platform, platform_id, payload, company_id)
+       values ($1, $2, $3, $4, $5, $6, $7) returning *`,
       [
         sellerSiren,
         periodStart,
@@ -238,6 +241,7 @@ async function sendEReport(
         platform.name,
         sent.platformId,
         payload,
+        companyId ?? null,
       ],
     );
     await client.query(

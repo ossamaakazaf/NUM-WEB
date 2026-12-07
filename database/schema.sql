@@ -93,3 +93,56 @@ create table if not exists ereporting_entries (
 
 create index if not exists ereporting_entries_period_idx
   on ereporting_entries (seller_siren, operation_date);
+
+-- ===== Comptes utilisateurs : une entreprise, ses utilisateurs et leurs sessions.
+-- Chaque facture et chaque opération d'e-reporting appartient à une entreprise.
+
+create table if not exists nw_companies (
+  id bigint generated always as identity primary key,
+  name text not null,
+  siren char(9) not null unique, -- vendeur de ses factures (numérotation par SIREN)
+  created_at timestamptz not null default now()
+);
+
+create table if not exists nw_users (
+  id bigint generated always as identity primary key,
+  company_id bigint not null references nw_companies(id) on delete cascade,
+  email text not null,
+  name text not null,
+  password_hash text not null, -- scrypt, jamais le mot de passe
+  role text not null default 'owner' check (role in ('owner', 'member')),
+  created_at timestamptz not null default now(),
+  last_login_at timestamptz
+);
+
+create unique index if not exists nw_users_email_idx on nw_users (lower(email));
+
+create table if not exists nw_sessions (
+  id bigint generated always as identity primary key,
+  user_id bigint not null references nw_users(id) on delete cascade,
+  token_hash text not null unique, -- SHA-256 du jeton, le jeton reste dans le cookie
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+
+create index if not exists nw_sessions_user_idx on nw_sessions (user_id);
+
+alter table invoices add column if not exists company_id bigint references nw_companies(id);
+alter table ereporting_entries add column if not exists company_id bigint references nw_companies(id);
+alter table ereporting_reports add column if not exists company_id bigint references nw_companies(id);
+
+create index if not exists invoices_company_idx on invoices (company_id, created_at desc);
+create index if not exists ereporting_entries_company_idx on ereporting_entries (company_id, operation_date);
+create index if not exists ereporting_reports_company_idx on ereporting_reports (company_id, created_at desc);
+
+-- Supabase : aucune table n'est lisible par l'API publique (clé anon) ;
+-- seul le backend, connecté directement à PostgreSQL, y accède.
+alter table subscribers enable row level security;
+alter table invoices enable row level security;
+alter table invoice_counters enable row level security;
+alter table invoice_events enable row level security;
+alter table ereporting_reports enable row level security;
+alter table ereporting_entries enable row level security;
+alter table nw_companies enable row level security;
+alter table nw_users enable row level security;
+alter table nw_sessions enable row level security;

@@ -1,30 +1,25 @@
-import { ACCESS_COOKIE, accessToken } from "../../../lib/server/access";
+// Connexion (POST) et déconnexion (DELETE)
+import { backendJson } from "../../../lib/server/backend";
+import { SESSION_COOKIE, sessionCookie, clearSessionCookie } from "../../../lib/server/session";
 
 export async function POST(req) {
-  const expected = process.env.NUMEWEB_ACCESS_CODE;
-  if (!expected) {
-    return Response.json(
-      { ok: false, error: "NUMEWEB_ACCESS_CODE n’est pas configuré sur le serveur." },
-      { status: 503 }
-    );
+  const { email, password } = await req.json().catch(() => ({}));
+  const r = await backendJson("/auth/login", { method: "POST", body: { email, password }, token: "" });
+  if (!r.ok) {
+    if (r.status === 401) await new Promise((ok) => setTimeout(ok, 400)); // ralentit les essais
+    const erreur = r.status === 400 ? "Saisissez une adresse e-mail et un mot de passe valides." : r.data.error;
+    return Response.json({ ok: false, error: erreur || "Connexion impossible." }, { status: r.status });
   }
-  const { code } = await req.json().catch(() => ({}));
-  if (typeof code !== "string" || code !== expected) {
-    await new Promise((r) => setTimeout(r, 500)); // ralentit les essais
-    return Response.json({ ok: false, error: "Code d’accès incorrect." }, { status: 401 });
-  }
-  const res = Response.json({ ok: true });
-  res.headers.append(
-    "Set-Cookie",
-    `${ACCESS_COOKIE}=${await accessToken()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${
-      process.env.NODE_ENV === "production" ? "; Secure" : ""
-    }`
-  );
+  const { token, ...compte } = r.data;
+  const res = Response.json(compte);
+  res.headers.append("Set-Cookie", sessionCookie(token));
   return res;
 }
 
-export async function DELETE() {
+export async function DELETE(req) {
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  if (token) await backendJson("/auth/logout", { method: "POST", token });
   const res = Response.json({ ok: true });
-  res.headers.append("Set-Cookie", `${ACCESS_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  res.headers.append("Set-Cookie", clearSessionCookie());
   return res;
 }

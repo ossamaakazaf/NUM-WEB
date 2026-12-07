@@ -29,6 +29,7 @@ export default function Footer() {
           <h4>NUMÉWEB</h4>
           <Link href="/abonnements">Abonnements</Link>
           <Link href="/connexion">Connexion</Link>
+          <Link href="/inscription">Créer un compte</Link>
         </div>
       </div>
       <div className="nw-footer-bas">© {new Date().getFullYear()} NUMÉWEB. Tous droits réservés.</div>

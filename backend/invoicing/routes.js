@@ -1,7 +1,7 @@
 // API du module de facturation : /api/v1/invoices
 //
-// Tant que les comptes utilisateurs n'existent pas, ces routes sont protégées
-// par une clé d'API (variable INVOICING_API_KEY, en-tête x-api-key).
+// Routes réservées au serveur Next.js (clé INVOICING_API_KEY) et à un
+// utilisateur connecté : chaque entreprise ne voit que ses propres factures.
 
 const express = require('express');
 const { celebrate, Joi } = require('celebrate');
@@ -11,6 +11,7 @@ const { nextInvoiceNumber } = require('./numbering');
 const { buildCiiXml } = require('./cii');
 const { buildFacturXPdf } = require('./pdf');
 const { requireApiKey } = require('./auth');
+const { requireSession } = require('../auth/sessions');
 const { labelOf } = require('../einvoicing/lifecycle');
 const { addInvoiceActions } = require('../einvoicing/routes');
 
@@ -41,9 +42,44 @@ const idParam = celebrate({
   params: Joi.object({ id: Joi.number().integer().min(1).required() }),
 });
 
-function createInvoicingRouter({ getPool }) {
+// Le vendeur d'une facture est l'entreprise du compte connecté
+function checkSeller(req, res) {
+  if (req.body.seller.siren !== req.account.siren) {
+    res.status(400).json({
+      ok: false,
+      error: `Le SIREN du vendeur doit être celui de votre entreprise (${req.account.siren})`,
+    });
+    return false;
+  }
+  return true;
+}
+
+// Toute route /:id vérifie d'abord que la facture appartient à l'entreprise
+function ownInvoiceParam({ getPool }) {
+  return async (req, res, next, id) => {
+    if (!/^\d{1,15}$/.test(id)) return next(); // laissé à la validation
+    try {
+      const r = await getPool().query(
+        'select 1 from invoices where id = $1 and company_id = $2',
+        [id, req.account.companyId],
+      );
+      if (!r.rows[0]) {
+        return res
+          .status(404)
+          .json({ ok: false, error: 'Facture introuvable' });
+      }
+      next();
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+function createInvoicingRouter({ getPool, resolveSession }) {
   const router = express.Router();
   router.use(requireApiKey);
+  router.use(requireSession({ getPool, resolve: resolveSession }));
+  router.param('id', ownInvoiceParam({ getPool }));
 
   // Calcul sans enregistrement (aperçu pour l'interface ou l'assistant IA)
   router.post('/preview', celebrate({ body: invoiceDraft }), (req, res) => {
@@ -57,14 +93,15 @@ function createInvoicingRouter({ getPool }) {
     celebrate({ body: invoiceDraft }),
     async (req, res, next) => {
       try {
+        if (!checkSeller(req, res)) return;
         const computed = computeInvoice(req.body.lines);
         const data = { ...req.body, ...computed };
         delete data.totalHt;
         delete data.totalVat;
         delete data.totalTtc;
         const r = await getPool().query(
-          `insert into invoices(status, seller_siren, buyer_siren, total_ht, total_vat, total_ttc, data)
-         values ('draft', $1, $2, $3, $4, $5, $6)
+          `insert into invoices(status, seller_siren, buyer_siren, total_ht, total_vat, total_ttc, data, company_id)
+         values ('draft', $1, $2, $3, $4, $5, $6, $7)
          returning *`,
           [
             req.body.seller.siren,
@@ -73,6 +110,7 @@ function createInvoicingRouter({ getPool }) {
             computed.totalVat,
             computed.totalTtc,
             data,
+            req.account.companyId,
           ],
         );
         res.status(201).json({ ok: true, invoice: toInvoice(r.rows[0]) });
@@ -97,10 +135,17 @@ function createInvoicingRouter({ getPool }) {
         const { limit, offset, status, direction } = req.query;
         const r = await getPool().query(
           `select * from invoices
-           where ($3::text is null or status = $3)
+           where company_id = $5
+             and ($3::text is null or status = $3)
              and ($4::text is null or direction = $4)
            order by created_at desc limit $1 offset $2`,
-          [limit, offset, status || null, direction || null],
+          [
+            limit,
+            offset,
+            status || null,
+            direction || null,
+            req.account.companyId,
+          ],
         );
         res.json({ ok: true, items: r.rows.map(toInvoice), limit, offset });
       } catch (err) {
