@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 const OUTILS = [
   ["Gmail", "gmail", "#EA4335"],
@@ -125,7 +126,7 @@ export function Bento() {
           </div>
           <div className="nw-v-avatars">
             {["alex", "julia", "lucas", "emma", "marc", "sofia"].map((p) => (
-              <img key={p} src={`/profiles/${p}-photo-profil.png`} alt="" />
+              <Image key={p} src={`/profiles/${p}-photo-profil.png`} alt="" width={46} height={69} />
             ))}
             <span>+16</span>
           </div>

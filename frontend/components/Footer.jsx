@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NAVIGATION } from "../lib/navigation";
+import Image from "next/image";
 
 export default function Footer() {
   const groupes = NAVIGATION.filter((n) => n.enfants);
@@ -8,7 +9,7 @@ export default function Footer() {
       <div className="nw-footer-inner">
         <div>
           <Link href="/" className="nw-logo" style={{ marginBottom: 12, padding: 0 }}>
-            <img src="/logo-numeweb.png" alt="" style={{ width: 30, height: 30 }} />
+            <Image src="/logo-numeweb.png" alt="" width={30} height={30} style={{ width: 30, height: 30 }} />
             <span>NUMÉWEB</span>
           </Link>
           <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.6, maxWidth: 320 }}>

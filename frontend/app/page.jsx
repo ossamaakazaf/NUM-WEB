@@ -6,6 +6,7 @@ import { Container, Glass, PrimaryBtnLink, BtnLink } from "../components/Ui";
 import HeroMockup from "../components/home/HeroMockup";
 import { TitreSection, BandeauOutils, Bento, Chiffres, Etapes, Faq, AppelFinal } from "../components/home/Sections";
 import { SERVICES } from "../lib/services";
+import Image from "next/image";
 
 export default function HomePage() {
   const [activeSlug, setActiveSlug] = useState(SERVICES[0]?.slug || "marketing");
@@ -190,7 +191,8 @@ export default function HomePage() {
           zIndex: 3,
         }}
       >
-        <img
+        <Image
+          width={427} height={640}
           src={active.people[1].file}
           alt={active.people[1].prenom}
           style={{
@@ -244,7 +246,8 @@ export default function HomePage() {
           zIndex: 5,
         }}
       >
-        <img
+        <Image
+          width={427} height={640}
           src={active.people[0].file}
           alt={active.people[0].prenom}
           style={{
@@ -298,7 +301,8 @@ export default function HomePage() {
           zIndex: 3,
         }}
       >
-        <img
+        <Image
+          width={427} height={640}
           src={active.people[2].file}
           alt={active.people[2].prenom}
           style={{

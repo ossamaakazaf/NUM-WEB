@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAVIGATION } from "../lib/navigation";
 import { useSession } from "../lib/compte";
+import Image from "next/image";
 
 function estActif(pathname, href) {
   if (href === "/") return pathname === "/";
@@ -80,7 +81,7 @@ export default function Header() {
     <header className={`nw-header${defile ? " nw-defile" : ""}`}>
       <div className="nw-header-inner">
         <Link href="/" className="nw-logo" aria-label="NUMÉWEB, accueil">
-          <img src="/logo-numeweb.png" alt="" />
+          <Image src="/logo-numeweb.png" alt="" width={34} height={34} priority />
           <span>NUMÉWEB</span>
         </Link>
 

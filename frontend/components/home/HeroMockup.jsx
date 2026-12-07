@@ -1,3 +1,4 @@
+import Image from "next/image";
 // Aperçu du logiciel affiché dans le héros de l'accueil (purement visuel).
 const BARRES = [42, 55, 48, 66, 60, 74, 69, 82, 78, 92];
 const FACTURES = [
@@ -17,7 +18,7 @@ export default function HeroMockup() {
         <div className="nw-mock-corps">
           <aside className="nw-mock-side">
             <div className="nw-mock-logo">
-              <img src="/logo-numeweb.png" alt="" /> NUMÉWEB
+              <Image src="/logo-numeweb.png" alt="" width={22} height={22} /> NUMÉWEB
             </div>
             {[
               ["📊", "Tableau de bord", true],
@@ -90,7 +91,7 @@ export default function HeroMockup() {
         </div>
       </div>
       <div className="nw-flottant nw-flottant-2">
-        <img src="/profiles/lucas-photo-profil.png" alt="" />
+        <Image src="/profiles/lucas-photo-profil.png" alt="" width={34} height={51} />
         <div>
           <strong>Lucas, assistant Finance</strong>
           <span>3 relances prêtes à envoyer</span>
