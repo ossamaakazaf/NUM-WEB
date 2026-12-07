@@ -146,3 +146,14 @@ create table if not exists invitations (
 );
 
 create index if not exists invitations_organization_idx on invitations (organization_id);
+
+-- Liens de réinitialisation de mot de passe (empreinte du jeton, une heure, usage unique)
+create table if not exists password_resets (
+  token_hash text primary key,
+  user_id bigint not null references users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+
+create index if not exists password_resets_user_idx on password_resets (user_id);

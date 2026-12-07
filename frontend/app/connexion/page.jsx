@@ -66,7 +66,9 @@ function Formulaire() {
           Créer le compte de votre entreprise
         </Link>
         <br />
-        Mot de passe oublié ? Contactez l’administrateur du compte de votre entreprise.
+        <Link href="/mot-de-passe-oublie" style={{ color: "#2563eb", fontWeight: 600 }}>
+          Mot de passe oublié ?
+        </Link>
       </p>
     </>
   );

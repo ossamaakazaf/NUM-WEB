@@ -225,7 +225,11 @@ function Equipe({ user }) {
     e.preventDefault();
     executer(async () => {
       const r = await appelCompte("/api/compte/invitations", { method: "POST", body: { email } });
-      setLien({ email: r.invitation.email, url: `${window.location.origin}/invitation?jeton=${r.token}` });
+      setLien({
+        email: r.invitation.email,
+        url: `${window.location.origin}/invitation?jeton=${r.token}`,
+        envoye: r.emailSent,
+      });
       setEmail("");
       await charger();
     });
@@ -287,7 +291,9 @@ function Equipe({ user }) {
           </form>
           {lien && (
             <div className="nw-succes" style={{ marginTop: 10, wordBreak: "break-all" }}>
-              Transmettez ce lien à {lien.email} (valable 7 jours, utilisable une seule fois) :
+              {lien.envoye
+                ? `Invitation envoyée par e-mail à ${lien.email}. Vous pouvez aussi lui transmettre ce lien (valable 7 jours, utilisable une seule fois) :`
+                : `Transmettez ce lien à ${lien.email} (valable 7 jours, utilisable une seule fois) :`}
               <br />
               <code>{lien.url}</code>{" "}
               <button type="button" className="nw-btn" onClick={() => navigator.clipboard?.writeText(lien.url)}>

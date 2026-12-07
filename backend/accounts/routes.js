@@ -23,6 +23,15 @@ const {
   deleteSession,
 } = require('./sessions');
 const { createRequireAuth, requireOwner } = require('./middleware');
+const { clientIp } = require('./client-ip');
+const {
+  appUrl,
+  createMailerFromEnv,
+  invitationEmail,
+  passwordResetEmail,
+} = require('../mail');
+
+const RESET_MINUTES = 60;
 
 const email = Joi.string().trim().lowercase().email().max(254);
 const password = Joi.string().min(10).max(200).messages({
@@ -100,7 +109,7 @@ async function inTransaction(pool, fn) {
   }
 }
 
-function createAccountsRouter({ getPool }) {
+function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
   const router = express.Router();
   const requireAuth = createRequireAuth({ getPool });
 
@@ -111,9 +120,28 @@ function createAccountsRouter({ getPool }) {
     standardHeaders: true,
     legacyHeaders: false,
     skip: () => process.env.NODE_ENV === 'test',
+    keyGenerator: clientIp,
     message: {
       ok: false,
       error: 'Trop de tentatives : réessayez dans quelques minutes',
+    },
+  });
+
+  // Essais de mot de passe et demandes de réinitialisation, comptés par compte
+  const accountLimiter = rateLimit({
+    windowMs: 15 * 60_000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => process.env.NODE_ENV === 'test',
+    keyGenerator: (req) =>
+      `compte:${String(req.body?.email || '')
+        .trim()
+        .toLowerCase()}`,
+    message: {
+      ok: false,
+      error:
+        'Trop de tentatives pour ce compte : réessayez dans quelques minutes',
     },
   });
 
@@ -121,6 +149,7 @@ function createAccountsRouter({ getPool }) {
     res.json({
       ok: true,
       registrationCodeRequired: Boolean(process.env.REGISTRATION_CODE),
+      emailEnabled: mailer.enabled,
     });
   });
 
@@ -203,6 +232,7 @@ function createAccountsRouter({ getPool }) {
   router.post(
     '/login',
     authLimiter,
+    accountLimiter,
     celebrate({
       body: Joi.object({
         email: email.required(),
@@ -333,6 +363,111 @@ function createAccountsRouter({ getPool }) {
         }
         const me = await findSession(getPool(), result.session.token);
         res.status(201).json({
+          ok: true,
+          token: result.session.token,
+          maxAge: result.session.maxAge,
+          user: me.user,
+          organization: publicOrganization(me.organization),
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ===== Mot de passe oublié : lien par e-mail, valable une heure, à usage unique
+  router.post(
+    '/password/forgot',
+    authLimiter,
+    accountLimiter,
+    celebrate({ body: Joi.object({ email: email.required() }) }),
+    async (req, res, next) => {
+      try {
+        if (!mailer.enabled) {
+          return res.status(503).json({
+            ok: false,
+            error:
+              'La réinitialisation par e-mail n’est pas encore disponible : contactez l’administrateur du compte de votre entreprise',
+          });
+        }
+        const r = await getPool().query(
+          'select id, name, email from users where lower(email) = $1',
+          [req.body.email],
+        );
+        const user = r.rows[0];
+        // Même réponse que le compte existe ou non (pas d'énumération des comptes)
+        if (user) {
+          const token = newToken();
+          await getPool().query(
+            'delete from password_resets where user_id = $1',
+            [user.id],
+          );
+          await getPool().query(
+            `insert into password_resets(token_hash, user_id, expires_at)
+             values ($1, $2, now() + make_interval(mins => $3))`,
+            [hashToken(token), user.id, RESET_MINUTES],
+          );
+          const mail = passwordResetEmail({
+            name: user.name,
+            url: `${appUrl()}/reinitialiser?jeton=${token}`,
+            minutes: RESET_MINUTES,
+          });
+          try {
+            await mailer.send({ to: user.email, ...mail });
+          } catch (err) {
+            console.error('[mail] réinitialisation', err.message);
+          }
+        }
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/password/reset',
+    authLimiter,
+    celebrate({
+      body: Joi.object({
+        token: Joi.string().max(200).required(),
+        password: password.required(),
+      }),
+    }),
+    async (req, res, next) => {
+      try {
+        const passwordHash = await hashPassword(req.body.password);
+        const result = await inTransaction(getPool(), async (db) => {
+          const r = await db.query(
+            `select user_id from password_resets
+             where token_hash = $1 and expires_at > now() and used_at is null
+             for update`,
+            [hashToken(req.body.token)],
+          );
+          const userId = r.rows[0]?.user_id;
+          if (!userId) {
+            return {
+              error:
+                'Lien invalide ou expiré : refaites une demande de réinitialisation',
+            };
+          }
+          await db.query(
+            'update password_resets set used_at = now() where token_hash = $1',
+            [hashToken(req.body.token)],
+          );
+          await db.query('update users set password_hash = $2 where id = $1', [
+            userId,
+            passwordHash,
+          ]);
+          // Toutes les sessions existantes sont fermées
+          await db.query('delete from sessions where user_id = $1', [userId]);
+          return { session: await createSession(db, userId) };
+        });
+        if (result.error) {
+          return res.status(400).json({ ok: false, error: result.error });
+        }
+        const me = await findSession(getPool(), result.session.token);
+        res.json({
           ok: true,
           token: result.session.token,
           maxAge: result.session.maxAge,
@@ -549,9 +684,29 @@ function createAccountsRouter({ getPool }) {
             INVITATION_DAYS,
           ],
         );
+        // Envoi de l'invitation par e-mail si le service est configuré ;
+        // le lien est de toute façon renvoyé à l'administrateur.
+        let emailSent = false;
+        if (mailer.enabled) {
+          try {
+            await mailer.send({
+              to: req.body.email,
+              ...invitationEmail({
+                organizationName: req.organization.name,
+                inviterName: req.user.name,
+                url: `${appUrl()}/invitation?jeton=${token}`,
+                days: INVITATION_DAYS,
+              }),
+            });
+            emailSent = true;
+          } catch (err) {
+            console.error('[mail] invitation', err.message);
+          }
+        }
         res.status(201).json({
           ok: true,
           token,
+          emailSent,
           invitation: { ...r.rows[0], id: Number(r.rows[0].id) },
         });
       } catch (err) {

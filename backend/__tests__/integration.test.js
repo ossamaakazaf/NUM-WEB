@@ -15,6 +15,16 @@ describe.skipIf(!url)(
     let pool;
     let app;
     let token; // session de l'administrateur de NUMÉWEB SAS
+    // Service d'e-mail simulé : garde les messages envoyés
+    const sent = [];
+    const mailer = {
+      enabled: true,
+      send: async (m) => {
+        sent.push(m);
+      },
+    };
+    const lastLink = () =>
+      /https?:\/\/\S+jeton=([A-Za-z0-9_-]+)/.exec(sent.at(-1).text);
     const as = (t) => (method, p) =>
       request(app)[method](`/api/v1${p}`).set('Authorization', `Bearer ${t}`);
     const api = (method, p) => as(token)(method, p);
@@ -43,7 +53,7 @@ describe.skipIf(!url)(
       await pool.query(schema);
       await pool.query(schema); // idempotent
       const { createApp } = require('../app');
-      app = createApp({ getPool: () => pool });
+      app = createApp({ getPool: () => pool, mailer });
 
       const r = await register({
         name: 'Ossama',
@@ -364,6 +374,52 @@ describe.skipIf(!url)(
       expect(
         (await login('admin@numeweb.fr', 'nouveau-motdepasse')).status,
       ).toBe(200);
+    });
+
+    it('envoie l’invitation par e-mail', async () => {
+      const inv = await api('post', '/auth/invitations').send({
+        email: 'compta@numeweb.fr',
+      });
+      expect(inv.body.emailSent).toBe(true);
+      expect(sent.at(-1).to).toBe('compta@numeweb.fr');
+      expect(sent.at(-1).subject).toContain('NUMÉWEB SAS');
+      expect(lastLink()[1]).toBe(inv.body.token);
+    });
+
+    it('réinitialise un mot de passe oublié par e-mail', async () => {
+      const forgot = (email) =>
+        request(app).post('/api/v1/auth/password/forgot').send({ email });
+      const before = sent.length;
+      // Adresse inconnue : même réponse, aucun e-mail
+      expect((await forgot('personne@nulle-part.fr')).status).toBe(200);
+      expect(sent.length).toBe(before);
+
+      const other = await login('admin@numeweb.fr', 'nouveau-motdepasse');
+      expect((await forgot('Admin@NumeWeb.fr')).status).toBe(200);
+      expect(sent.at(-1).to).toBe('admin@numeweb.fr');
+      const [url, jeton] = lastLink();
+      expect(url).toContain('/reinitialiser?jeton=');
+
+      const reset = (t, password) =>
+        request(app)
+          .post('/api/v1/auth/password/reset')
+          .send({ token: t, password });
+      expect((await reset('jeton-bidon', 'mot-de-passe-neuf')).status).toBe(
+        400,
+      );
+      const ok = await reset(jeton, 'mot-de-passe-neuf');
+      expect(ok.status).toBe(200);
+      expect(ok.body.user.email).toBe('admin@numeweb.fr');
+      // Usage unique, anciennes sessions fermées, nouveau mot de passe actif
+      expect((await reset(jeton, 'encore-un-autre')).status).toBe(400);
+      expect((await as(other.body.token)('get', '/auth/me')).status).toBe(401);
+      expect(
+        (await login('admin@numeweb.fr', 'nouveau-motdepasse')).status,
+      ).toBe(401);
+      expect(
+        (await login('admin@numeweb.fr', 'mot-de-passe-neuf')).status,
+      ).toBe(200);
+      token = ok.body.token;
     });
   },
 );

@@ -8,6 +8,8 @@
 //   POST /api/auth/inscription  { name, email, password, company: { name, siren }, registrationCode? }
 //   POST /api/auth/invitation   { token, name, password }
 //   POST /api/auth/deconnexion
+//   POST /api/auth/oubli              { email } : envoie un lien de réinitialisation
+//   POST /api/auth/reinitialisation   { token, password }
 
 import { backendJson, sessionToken } from "../../../../lib/server/backend";
 import { sessionCookie, clearSessionCookie } from "../../../../lib/server/session";
@@ -78,6 +80,7 @@ const CHEMINS = {
   connexion: "/auth/login",
   inscription: "/auth/register",
   invitation: "/auth/invitations/accept",
+  reinitialisation: "/auth/password/reset",
 };
 
 export async function POST(req, { params }) {
@@ -89,6 +92,13 @@ export async function POST(req, { params }) {
     const res = Response.json({ ok: true });
     res.headers.append("Set-Cookie", clearSessionCookie());
     return res;
+  }
+
+  if (action === "oubli") {
+    const body = await req.json().catch(() => ({}));
+    const r = await appel("/auth/password/forgot", { method: "POST", body });
+    if (!r) return indisponible();
+    return r.ok ? Response.json({ ok: true }) : erreur(r);
   }
 
   const chemin = CHEMINS[action];

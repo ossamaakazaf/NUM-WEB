@@ -2,7 +2,7 @@
 // Le jeton de session vit dans un cookie HttpOnly : le navigateur ne le lit
 // jamais, le serveur Next.js le transmet au backend (Authorization: Bearer).
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SESSION_COOKIE, clearSessionCookie } from "./session";
 
 export const BACKEND_URL =
@@ -12,12 +12,21 @@ export async function sessionToken() {
   return (await cookies()).get(SESSION_COOKIE)?.value || null;
 }
 
+// Adresse du visiteur, transmise au backend pour ses limites de débit
+// (sinon tous les visiteurs auraient l'adresse du serveur Next.js).
+export async function clientIpHeader() {
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || "";
+  return ip ? { "X-Client-IP": ip } : {};
+}
+
 export async function backendFetch(path, { method = "GET", body, headers, token } = {}) {
   const jeton = token === undefined ? await sessionToken() : token;
   return fetch(`${BACKEND_URL}/api/v1${path}`, {
     method,
     cache: "no-store",
     headers: {
+      ...(await clientIpHeader()),
       ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
@@ -40,6 +49,7 @@ export async function relay(req, path) {
       method: req.method,
       cache: "no-store",
       headers: {
+        ...(await clientIpHeader()),
         Authorization: `Bearer ${(await sessionToken()) || ""}`,
         "Content-Type": "application/json",
       },

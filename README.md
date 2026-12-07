@@ -35,7 +35,8 @@ plateforme, ajouter un adaptateur dans `backend/einvoicing/platforms/` (interfac
 | Inscription d'une entreprise (SIREN) et de son administrateur | page `/inscription`, `POST /api/v1/auth/register` |
 | Connexion, déconnexion, sessions de 30 jours révocables | page `/connexion`, `/api/v1/auth/login` et `/logout` |
 | Fiche entreprise (reprise comme vendeur sur les factures), profil, mot de passe | page `/compte` |
-| Équipe : invitation par lien (7 jours, usage unique), retrait d'un membre | page `/compte`, `/api/v1/auth/invitations` |
+| Équipe : invitation par e-mail ou par lien (7 jours, usage unique), retrait d'un membre | page `/compte`, `/api/v1/auth/invitations` |
+| Mot de passe oublié : lien par e-mail (1 heure, usage unique) | pages `/mot-de-passe-oublie` et `/reinitialiser` |
 
 - Une entreprise = un compte, identifié par son SIREN. Chaque entreprise ne voit que ses factures
   émises (vendeur), ses factures reçues (acheteur) et son e-reporting ; elle ne peut facturer
@@ -45,10 +46,26 @@ plateforme, ajouter un adaptateur dans `backend/einvoicing/platforms/` (interfac
   Le jeton vit dans un cookie HttpOnly posé par le serveur Next.js, qui le transmet au backend
   (`Authorization: Bearer`).
 - `REGISTRATION_CODE` (backend, facultatif) réserve l'inscription aux personnes qui ont le code.
-- Pas encore d'e-mails : le lien d'invitation est à transmettre par l'administrateur, et il n'y a
-  pas de réinitialisation de mot de passe par e-mail.
+- Limitation de débit : le serveur Next.js transmet l'adresse du visiteur au backend
+  (`X-Client-IP`) ; les essais de mot de passe sont aussi limités par compte.
+- E-mails envoyés par Resend (`backend/mail/`) si `RESEND_API_KEY` est renseignée. Sans clé,
+  l'administrateur transmet le lien d'invitation lui-même et « mot de passe oublié » est désactivé.
 
-Mise à jour d'une base existante : réexécuter `database/schema.sql` (idempotent).
+## Mise en production
+
+Dans cet ordre (le nouveau code a besoin des nouvelles tables) :
+
+1. **Supabase** → SQL Editor : exécuter tout `database/schema.sql` (idempotent, ne supprime rien).
+2. **Render (backend)** → Environment :
+   - ajouter `REGISTRATION_CODE` (recommandé : un code que vous donnez à vos clients ; sans lui,
+     n'importe qui peut créer le compte d'une entreprise avec son SIREN) ;
+   - ajouter `APP_URL` (ex. `https://numeweb.com`) ;
+   - pour les e-mails : `RESEND_API_KEY` et `MAIL_FROM` (domaine vérifié chez Resend) ;
+   - supprimer `INVOICING_API_KEY`.
+3. **Vercel (frontend)** → Settings → Environment Variables : supprimer `INVOICING_API_KEY` et
+   `NUMEWEB_ACCESS_CODE` ; vérifier `NUMEWEB_API_URL` (adresse du backend).
+4. Fusionner la PR dans `main` : Vercel et Render redéploient.
+5. Ouvrir `/inscription` et créer le compte de votre entreprise.
 
 ## Démarrage local
 
