@@ -96,4 +96,11 @@ const invoiceDraft = Joi.object({
   return value;
 });
 
-module.exports = { invoiceDraft, VAT_RATES, OPERATION_CATEGORIES };
+module.exports = {
+  invoiceDraft,
+  VAT_RATES,
+  OPERATION_CATEGORIES,
+  siren,
+  siret,
+  address,
+};

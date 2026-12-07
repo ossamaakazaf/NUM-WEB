@@ -17,6 +17,7 @@ export const NAVIGATION = [
       { label: "Nouvelle facture", href: "/factures/nouvelle", icone: "✍️", desc: "Créer et émettre une facture" },
       { label: "E-reporting", href: "/factures/e-reporting", icone: "📤", desc: "Déclarations de la réforme 2026" },
       { label: "Assistant Finance", href: "/assistant-finance", icone: "💬", desc: "Posez vos questions sur vos chiffres" },
+      { label: "Mon compte", href: "/compte", icone: "👤", desc: "Entreprise, équipe et mot de passe" },
     ],
   },
   { label: "Abonnements", href: "/abonnements" },

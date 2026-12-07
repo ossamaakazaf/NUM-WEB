@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAVIGATION } from "../lib/navigation";
+import { useSession } from "../lib/compte";
 
 function estActif(pathname, href) {
   if (href === "/") return pathname === "/";
@@ -20,6 +21,10 @@ function Chevron() {
 
 export default function Header() {
   const pathname = usePathname() || "/";
+  const session = useSession();
+  const compte = session
+    ? { href: "/compte", texte: session.user.name, titre: `${session.user.name} · ${session.organization.name}` }
+    : { href: "/connexion", texte: "Connexion", titre: "Se connecter à l’espace de gestion" };
   const [ouvert, setOuvert] = useState(null); // menu déroulant ouvert (bureau)
   const [mobile, setMobile] = useState(false);
   const [defile, setDefile] = useState(false);
@@ -125,6 +130,16 @@ export default function Header() {
         </nav>
 
         <div className="nw-header-actions">
+          {session !== undefined && (
+            <Link
+              href={compte.href}
+              className={`nw-nav-lien nw-compte-lien${estActif(pathname, compte.href) ? " actif" : ""}`}
+              title={compte.titre}
+            >
+              {session && <span className="nw-compte-initiale" aria-hidden="true">{session.user.name.slice(0, 1).toUpperCase()}</span>}
+              {compte.texte}
+            </Link>
+          )}
           <Link href="/factures" className="nw-cta">
             Espace de gestion <span aria-hidden="true">→</span>
           </Link>
@@ -161,6 +176,11 @@ export default function Header() {
                 {item.label}
               </Link>
             )
+          )}
+          {session !== undefined && (
+            <Link href={compte.href} className={`nw-nav-lien${estActif(pathname, compte.href) ? " actif" : ""}`}>
+              {session ? `Mon compte (${session.user.name})` : "Connexion"}
+            </Link>
           )}
           <Link href="/factures" className="nw-cta" style={{ justifyContent: "center", marginTop: 10 }}>
             Espace de gestion →

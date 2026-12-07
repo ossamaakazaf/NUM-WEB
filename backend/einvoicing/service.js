@@ -4,6 +4,7 @@ const { labelOf, FINAL_STATUSES, BUYER_STATUSES } = require('./lifecycle');
 const { parseCii } = require('./parse-cii');
 const { buildFacturXPdf } = require('../invoicing/pdf');
 const { toCents, fromCents } = require('../invoicing/compute');
+const { ownedBy } = require('../invoicing/scope');
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -20,8 +21,12 @@ async function addEvent(db, invoiceId, code, source, message = null) {
   );
 }
 
-async function loadInvoice(db, id) {
-  const r = await db.query('select * from invoices where id = $1', [id]);
+// Facture de l'entreprise (SIREN) : introuvable si elle appartient à une autre
+async function loadInvoice(db, id, siren) {
+  const r = await db.query(
+    `select * from invoices where id = $1 and ${ownedBy(2)}`,
+    [id, siren],
+  );
   if (!r.rows[0]) throw new HttpError(404, 'Facture introuvable');
   return r.rows[0];
 }
@@ -36,8 +41,8 @@ const invoiceFromRow = (row) => ({
 });
 
 // Envoi d'une facture émise à la plateforme agréée
-async function sendInvoice(db, platform, id) {
-  const row = await loadInvoice(db, id);
+async function sendInvoice(db, platform, id, siren) {
+  const row = await loadInvoice(db, id, siren);
   if (row.direction !== 'outgoing' || row.status !== 'issued') {
     throw new HttpError(409, 'Seule une facture émise peut être envoyée');
   }
@@ -125,8 +130,8 @@ async function syncIncoming(db, platform) {
 }
 
 // Statut posé par l'entreprise sur une facture fournisseur reçue
-async function setIncomingStatus(db, platform, id, code, message) {
-  const row = await loadInvoice(db, id);
+async function setIncomingStatus(db, platform, id, siren, code, message) {
+  const row = await loadInvoice(db, id, siren);
   if (row.direction !== 'incoming') {
     throw new HttpError(409, 'Ce statut ne concerne que les factures reçues');
   }
@@ -148,8 +153,8 @@ async function setIncomingStatus(db, platform, id, code, message) {
 }
 
 // Encaissement d'une facture émise (statut obligatoire 212)
-async function markPaid(db, platform, id, paidAt) {
-  const row = await loadInvoice(db, id);
+async function markPaid(db, platform, id, siren, paidAt) {
+  const row = await loadInvoice(db, id, siren);
   if (row.direction !== 'outgoing' || row.status !== 'issued') {
     throw new HttpError(409, 'Seule une facture émise peut être encaissée');
   }

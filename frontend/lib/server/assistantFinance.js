@@ -247,11 +247,11 @@ export async function executerOutil(nom, args, contexte) {
       vatExemptionReason: args.motifExoneration,
       notes: args.notes,
     };
-    if (!vendeur?.siren) {
+    if (!vendeur?.siren || !vendeur?.address) {
       return {
         brouillon,
         avertissement:
-          "Les informations de l'entreprise émettrice ne sont pas encore renseignées : l'utilisateur les complétera dans le formulaire.",
+          "La fiche de l'entreprise (adresse, mentions légales) n'est pas complète : l'utilisateur peut la compléter dans « Mon compte » ou directement dans le formulaire de facture.",
       };
     }
     // Vérification complète (mentions obligatoires, SIREN, TVA) par le backend

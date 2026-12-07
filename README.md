@@ -28,8 +28,27 @@ La plateforme `sandbox` simule une plateforme agréée (données en mémoire). P
 plateforme, ajouter un adaptateur dans `backend/einvoicing/platforms/` (interface décrite dans
 `index.js`).
 
-L'espace de gestion est protégé par `NUMEWEB_ACCESS_CODE` (frontend) et `INVOICING_API_KEY`
-(backend) en attendant les comptes utilisateurs.
+## Comptes utilisateurs
+
+| Fonction | Où |
+| --- | --- |
+| Inscription d'une entreprise (SIREN) et de son administrateur | page `/inscription`, `POST /api/v1/auth/register` |
+| Connexion, déconnexion, sessions de 30 jours révocables | page `/connexion`, `/api/v1/auth/login` et `/logout` |
+| Fiche entreprise (reprise comme vendeur sur les factures), profil, mot de passe | page `/compte` |
+| Équipe : invitation par lien (7 jours, usage unique), retrait d'un membre | page `/compte`, `/api/v1/auth/invitations` |
+
+- Une entreprise = un compte, identifié par son SIREN. Chaque entreprise ne voit que ses factures
+  émises (vendeur), ses factures reçues (acheteur) et son e-reporting ; elle ne peut facturer
+  qu'en son propre nom. Les données saisies avant les comptes sont reprises par le SIREN.
+- Rôles : `owner` (administrateur : fiche entreprise, équipe) et `member` (collaborateur).
+- Mots de passe hachés avec scrypt ; seule l'empreinte SHA-256 des jetons de session est stockée.
+  Le jeton vit dans un cookie HttpOnly posé par le serveur Next.js, qui le transmet au backend
+  (`Authorization: Bearer`).
+- `REGISTRATION_CODE` (backend, facultatif) réserve l'inscription aux personnes qui ont le code.
+- Pas encore d'e-mails : le lien d'invitation est à transmettre par l'administrateur, et il n'y a
+  pas de réinitialisation de mot de passe par e-mail.
+
+Mise à jour d'une base existante : réexécuter `database/schema.sql` (idempotent).
 
 ## Démarrage local
 

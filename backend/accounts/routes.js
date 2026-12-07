@@ -1,0 +1,583 @@
+// Comptes utilisateurs : /api/v1/auth
+//
+// Une entreprise (organisation) est identifiée par son SIREN et ne peut avoir
+// qu'un seul compte. La personne qui l'inscrit en devient l'administratrice
+// (rôle owner) et invite ensuite ses collaborateurs (rôle member).
+
+const express = require('express');
+const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
+const { celebrate, Joi } = require('celebrate');
+const { siren, siret, address } = require('../invoicing/schema');
+const {
+  hashPassword,
+  verifyPassword,
+  verifyAgainstDummy,
+} = require('./password');
+const {
+  INVITATION_DAYS,
+  newToken,
+  hashToken,
+  createSession,
+  findSession,
+  deleteSession,
+} = require('./sessions');
+const { createRequireAuth, requireOwner } = require('./middleware');
+
+const email = Joi.string().trim().lowercase().email().max(254);
+const password = Joi.string().min(10).max(200).messages({
+  'string.min': 'Le mot de passe doit contenir au moins 10 caractères',
+});
+const personName = Joi.string().trim().min(1).max(100);
+
+// Fiche de l'entreprise, reprise comme « vendeur » sur ses factures.
+// Le SIREN n'en fait pas partie : il est fixé à l'inscription.
+const profileSchema = Joi.object({
+  name: Joi.string().trim().min(1).max(200).required(),
+  siret: siret.allow(null),
+  vatNumber: Joi.string()
+    .replace(/\s/g, '')
+    .uppercase()
+    .pattern(/^[A-Z]{2}[0-9A-Z]{2,13}$/)
+    .allow(null),
+  address: address.allow(null),
+  email: Joi.string().email().allow(null),
+  legalForm: Joi.string().trim().max(50).allow(null),
+  shareCapital: Joi.number().min(0).allow(null),
+  rcs: Joi.string().trim().max(100).allow(null),
+});
+
+const idParam = celebrate({
+  params: Joi.object({ id: Joi.number().integer().min(1).required() }),
+});
+
+// Vendeur à utiliser sur les factures de l'entreprise
+function sellerOf(organization) {
+  return {
+    ...organization.profile,
+    name: organization.profile?.name || organization.name,
+    siren: organization.siren,
+  };
+}
+
+function publicOrganization(organization) {
+  return {
+    id: organization.id,
+    siren: organization.siren,
+    name: organization.name,
+    profile: organization.profile || {},
+    seller: sellerOf(organization),
+  };
+}
+
+const publicUser = (u) => ({
+  id: Number(u.id),
+  email: u.email,
+  name: u.name,
+  role: u.role,
+});
+
+// Comparaison à temps constant de deux chaînes
+function sameSecret(a, b) {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+// Exécute fn dans une transaction ; un résultat { error } l'annule.
+async function inTransaction(pool, fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const result = await fn(client);
+    await client.query(result?.error ? 'rollback' : 'commit');
+    return result;
+  } catch (err) {
+    await client.query('rollback').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+function createAccountsRouter({ getPool }) {
+  const router = express.Router();
+  const requireAuth = createRequireAuth({ getPool });
+
+  // Limite les essais de mot de passe et la création de comptes en rafale
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60_000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => process.env.NODE_ENV === 'test',
+    message: {
+      ok: false,
+      error: 'Trop de tentatives : réessayez dans quelques minutes',
+    },
+  });
+
+  router.get('/config', (_req, res) => {
+    res.json({
+      ok: true,
+      registrationCodeRequired: Boolean(process.env.REGISTRATION_CODE),
+    });
+  });
+
+  // ===== Inscription : crée l'entreprise et son administrateur
+  router.post(
+    '/register',
+    authLimiter,
+    celebrate({
+      body: Joi.object({
+        name: personName.required(),
+        email: email.required(),
+        password: password.required(),
+        company: Joi.object({
+          name: Joi.string().trim().min(1).max(200).required(),
+          siren: siren.required(),
+        }).required(),
+        registrationCode: Joi.string().allow('', null),
+      }),
+    }),
+    async (req, res, next) => {
+      try {
+        const expected = process.env.REGISTRATION_CODE;
+        if (
+          expected &&
+          !sameSecret(req.body.registrationCode || '', expected)
+        ) {
+          return res
+            .status(403)
+            .json({ ok: false, error: 'Code d’inscription invalide' });
+        }
+        const { name, company } = req.body;
+        const passwordHash = await hashPassword(req.body.password);
+        const result = await inTransaction(getPool(), async (db) => {
+          const org = await db.query(
+            `insert into organizations(siren, name, profile)
+             values ($1, $2, $3)
+             on conflict (siren) do nothing
+             returning *`,
+            [company.siren, company.name, { name: company.name }],
+          );
+          if (!org.rows[0]) {
+            return {
+              error:
+                'Cette entreprise a déjà un compte NUMÉWEB : demandez une invitation à son administrateur',
+            };
+          }
+          const user = await db.query(
+            `insert into users(organization_id, email, name, password_hash, role)
+             values ($1, $2, $3, $4, 'owner')
+             on conflict do nothing
+             returning *`,
+            [org.rows[0].id, req.body.email, name, passwordHash],
+          );
+          if (!user.rows[0]) {
+            return { error: 'Un compte existe déjà avec cette adresse e-mail' };
+          }
+          const session = await createSession(db, user.rows[0].id);
+          return { org: org.rows[0], user: user.rows[0], session };
+        });
+        if (result.error) {
+          return res.status(409).json({ ok: false, error: result.error });
+        }
+        res.status(201).json({
+          ok: true,
+          token: result.session.token,
+          maxAge: result.session.maxAge,
+          user: publicUser(result.user),
+          organization: publicOrganization({
+            ...result.org,
+            id: Number(result.org.id),
+          }),
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ===== Connexion
+  router.post(
+    '/login',
+    authLimiter,
+    celebrate({
+      body: Joi.object({
+        email: email.required(),
+        password: Joi.string().max(200).required(),
+      }),
+    }),
+    async (req, res, next) => {
+      try {
+        const r = await getPool().query(
+          'select * from users where lower(email) = $1',
+          [req.body.email],
+        );
+        const user = r.rows[0];
+        const valid = user
+          ? await verifyPassword(req.body.password, user.password_hash)
+          : await verifyAgainstDummy(req.body.password);
+        if (!valid) {
+          return res
+            .status(401)
+            .json({ ok: false, error: 'E-mail ou mot de passe incorrect' });
+        }
+        const session = await createSession(getPool(), user.id);
+        await getPool().query(
+          'update users set last_login_at = now() where id = $1',
+          [user.id],
+        );
+        const me = await findSession(getPool(), session.token);
+        res.json({
+          ok: true,
+          token: session.token,
+          maxAge: session.maxAge,
+          user: me.user,
+          organization: publicOrganization(me.organization),
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ===== Invitation : consultation (publique, par jeton) et acceptation
+  async function findInvitation(db, token, lock = false) {
+    const r = await db.query(
+      `select i.*, o.name as org_name from invitations i
+       join organizations o on o.id = i.organization_id
+       where i.token_hash = $1 and i.accepted_at is null and i.expires_at > now()
+       ${lock ? 'for update of i' : ''}`,
+      [hashToken(token)],
+    );
+    return r.rows[0] || null;
+  }
+
+  router.get(
+    '/invitations/token/:token',
+    authLimiter,
+    async (req, res, next) => {
+      try {
+        const inv = await findInvitation(getPool(), req.params.token);
+        if (!inv) {
+          return res.status(404).json({
+            ok: false,
+            error: 'Invitation introuvable, déjà utilisée ou expirée',
+          });
+        }
+        res.json({
+          ok: true,
+          invitation: { email: inv.email, organizationName: inv.org_name },
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/invitations/accept',
+    authLimiter,
+    celebrate({
+      body: Joi.object({
+        token: Joi.string().max(200).required(),
+        name: personName.required(),
+        password: password.required(),
+      }),
+    }),
+    async (req, res, next) => {
+      try {
+        const passwordHash = await hashPassword(req.body.password);
+        const result = await inTransaction(getPool(), async (db) => {
+          const inv = await findInvitation(db, req.body.token, true);
+          if (!inv) {
+            return {
+              status: 404,
+              error: 'Invitation introuvable, déjà utilisée ou expirée',
+            };
+          }
+          const user = await db.query(
+            `insert into users(organization_id, email, name, password_hash, role)
+             values ($1, $2, $3, $4, $5)
+             on conflict do nothing
+             returning *`,
+            [
+              inv.organization_id,
+              inv.email,
+              req.body.name,
+              passwordHash,
+              inv.role,
+            ],
+          );
+          if (!user.rows[0]) {
+            return {
+              status: 409,
+              error: 'Un compte existe déjà avec cette adresse e-mail',
+            };
+          }
+          await db.query(
+            'update invitations set accepted_at = now() where id = $1',
+            [inv.id],
+          );
+          return {
+            user: user.rows[0],
+            session: await createSession(db, user.rows[0].id),
+          };
+        });
+        if (result.error) {
+          return res
+            .status(result.status)
+            .json({ ok: false, error: result.error });
+        }
+        const me = await findSession(getPool(), result.session.token);
+        res.status(201).json({
+          ok: true,
+          token: result.session.token,
+          maxAge: result.session.maxAge,
+          user: me.user,
+          organization: publicOrganization(me.organization),
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ===== Routes réservées aux utilisateurs connectés
+  router.use(requireAuth);
+
+  router.get('/me', (req, res) => {
+    res.json({
+      ok: true,
+      user: req.user,
+      organization: publicOrganization(req.organization),
+    });
+  });
+
+  router.post('/logout', async (req, res, next) => {
+    try {
+      await deleteSession(getPool(), req.token);
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put(
+    '/me',
+    celebrate({ body: Joi.object({ name: personName.required() }) }),
+    async (req, res, next) => {
+      try {
+        const r = await getPool().query(
+          'update users set name = $2 where id = $1 returning *',
+          [req.user.id, req.body.name],
+        );
+        res.json({ ok: true, user: publicUser(r.rows[0]) });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // Changement de mot de passe : les autres sessions sont fermées
+  router.put(
+    '/password',
+    celebrate({
+      body: Joi.object({
+        currentPassword: Joi.string().max(200).required(),
+        newPassword: password.required(),
+      }),
+    }),
+    async (req, res, next) => {
+      try {
+        const r = await getPool().query(
+          'select password_hash from users where id = $1',
+          [req.user.id],
+        );
+        const ok = await verifyPassword(
+          req.body.currentPassword,
+          r.rows[0]?.password_hash,
+        );
+        if (!ok) {
+          return res
+            .status(400)
+            .json({ ok: false, error: 'Mot de passe actuel incorrect' });
+        }
+        await getPool().query(
+          'update users set password_hash = $2 where id = $1',
+          [req.user.id, await hashPassword(req.body.newPassword)],
+        );
+        await getPool().query(
+          'delete from sessions where user_id = $1 and token_hash <> $2',
+          [req.user.id, hashToken(req.token)],
+        );
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // Fiche de l'entreprise (informations reprises sur les factures)
+  router.put(
+    '/organization',
+    requireOwner,
+    celebrate({ body: profileSchema }),
+    async (req, res, next) => {
+      try {
+        const profile = req.body;
+        if (
+          profile.siret &&
+          !profile.siret.startsWith(req.organization.siren)
+        ) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Le SIRET doit commencer par le SIREN de l’entreprise',
+          });
+        }
+        const r = await getPool().query(
+          `update organizations set name = $2, profile = $3
+           where id = $1 returning *`,
+          [req.organization.id, profile.name, profile],
+        );
+        const org = { ...r.rows[0], id: Number(r.rows[0].id) };
+        res.json({ ok: true, organization: publicOrganization(org) });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ===== Membres de l'entreprise
+  router.get('/members', async (req, res, next) => {
+    try {
+      const r = await getPool().query(
+        `select id, email, name, role, created_at as "createdAt", last_login_at as "lastLoginAt"
+         from users where organization_id = $1 order by created_at`,
+        [req.organization.id],
+      );
+      res.json({
+        ok: true,
+        items: r.rows.map((u) => ({ ...u, id: Number(u.id) })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete(
+    '/members/:id',
+    requireOwner,
+    idParam,
+    async (req, res, next) => {
+      try {
+        if (Number(req.params.id) === req.user.id) {
+          return res.status(409).json({
+            ok: false,
+            error: 'Vous ne pouvez pas retirer votre propre compte',
+          });
+        }
+        const r = await getPool().query(
+          'delete from users where id = $1 and organization_id = $2 returning id',
+          [req.params.id, req.organization.id],
+        );
+        if (!r.rows[0]) {
+          return res
+            .status(404)
+            .json({ ok: false, error: 'Membre introuvable' });
+        }
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ===== Invitations (le lien est à transmettre par l'administrateur)
+  router.get('/invitations', requireOwner, async (req, res, next) => {
+    try {
+      const r = await getPool().query(
+        `select id, email, role, created_at as "createdAt", expires_at as "expiresAt"
+         from invitations
+         where organization_id = $1 and accepted_at is null and expires_at > now()
+         order by created_at desc`,
+        [req.organization.id],
+      );
+      res.json({
+        ok: true,
+        items: r.rows.map((i) => ({ ...i, id: Number(i.id) })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post(
+    '/invitations',
+    requireOwner,
+    celebrate({
+      body: Joi.object({
+        email: email.required(),
+        role: Joi.string().valid('member', 'owner').default('member'),
+      }),
+    }),
+    async (req, res, next) => {
+      try {
+        const exists = await getPool().query(
+          'select 1 from users where lower(email) = $1',
+          [req.body.email],
+        );
+        if (exists.rows[0]) {
+          return res.status(409).json({
+            ok: false,
+            error: 'Un compte existe déjà avec cette adresse e-mail',
+          });
+        }
+        const token = newToken();
+        const r = await getPool().query(
+          `insert into invitations(organization_id, email, role, token_hash, invited_by, expires_at)
+           values ($1, $2, $3, $4, $5, now() + make_interval(days => $6))
+           returning id, email, role, created_at as "createdAt", expires_at as "expiresAt"`,
+          [
+            req.organization.id,
+            req.body.email,
+            req.body.role,
+            hashToken(token),
+            req.user.id,
+            INVITATION_DAYS,
+          ],
+        );
+        res.status(201).json({
+          ok: true,
+          token,
+          invitation: { ...r.rows[0], id: Number(r.rows[0].id) },
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.delete(
+    '/invitations/:id',
+    requireOwner,
+    idParam,
+    async (req, res, next) => {
+      try {
+        await getPool().query(
+          'delete from invitations where id = $1 and organization_id = $2 and accepted_at is null',
+          [req.params.id, req.organization.id],
+        );
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  return router;
+}
+
+module.exports = { createAccountsRouter, sellerOf };

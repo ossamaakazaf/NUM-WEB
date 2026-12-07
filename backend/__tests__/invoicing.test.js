@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { createRequire } from 'module';
 
@@ -96,35 +96,66 @@ describe('identifiants entreprise', () => {
 });
 
 describe('API /api/v1/invoices', () => {
-  const KEY = 'cle-de-test';
-  beforeEach(() => {
-    process.env.INVOICING_API_KEY = KEY;
-  });
-  afterEach(() => {
-    delete process.env.INVOICING_API_KEY;
-  });
+  const TOKEN = 'jeton-de-test';
+  const AUTH = `Bearer ${TOKEN}`;
 
-  const appWith = (pool) => createApp({ getPool: () => pool });
+  // Ligne renvoyée par la recherche de session : utilisateur de l'entreprise vendeuse
+  const sessionRow = {
+    id: 1,
+    email: 'admin@numeweb.fr',
+    name: 'Admin',
+    role: 'owner',
+    org_id: 1,
+    org_siren: SELLER_SIREN,
+    org_name: 'NUMÉWEB SAS',
+    org_profile: {},
+  };
+  const isSessionQuery = (sql) => sql.includes('from sessions s');
 
-  it('refuse sans clé d’API', async () => {
-    const res = await request(appWith({}))
+  // Pool simulé : répond à la recherche de session, délègue le reste
+  const appWith = (pool = {}) =>
+    createApp({
+      getPool: () => ({
+        ...pool,
+        query: async (sql, params) => {
+          if (isSessionQuery(sql)) return { rows: [sessionRow] };
+          return pool.query ? pool.query(sql, params) : { rows: [] };
+        },
+      }),
+    });
+
+  it('refuse sans session', async () => {
+    const res = await request(appWith())
       .post('/api/v1/invoices/preview')
       .send(draft());
     expect(res.status).toBe(401);
   });
 
-  it('répond 503 si la facturation n’est pas configurée', async () => {
-    delete process.env.INVOICING_API_KEY;
-    const res = await request(appWith({}))
+  it('refuse une session inconnue ou expirée', async () => {
+    const app = createApp({
+      getPool: () => ({ query: async () => ({ rows: [] }) }),
+    });
+    const res = await request(app)
       .post('/api/v1/invoices/preview')
+      .set('Authorization', AUTH)
       .send(draft());
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(401);
+  });
+
+  it('refuse une facture émise au nom d’une autre entreprise', async () => {
+    const d = draft();
+    d.seller.siren = BUYER_SIREN;
+    const res = await request(appWith())
+      .post('/api/v1/invoices/preview')
+      .set('Authorization', AUTH)
+      .send(d);
+    expect(res.status).toBe(403);
   });
 
   it('aperçu : calcule sans enregistrer', async () => {
-    const res = await request(appWith({}))
+    const res = await request(appWith())
       .post('/api/v1/invoices/preview')
-      .set('x-api-key', KEY)
+      .set('Authorization', AUTH)
       .send(draft());
     expect(res.status).toBe(200);
     expect(res.body.invoice.totalTtc).toBe(1111.62);
@@ -133,9 +164,9 @@ describe('API /api/v1/invoices', () => {
   it('exige le SIREN du client (mention obligatoire 2026)', async () => {
     const d = draft();
     d.buyer.siren = '123456789';
-    const res = await request(appWith({}))
+    const res = await request(appWith())
       .post('/api/v1/invoices/preview')
-      .set('x-api-key', KEY)
+      .set('Authorization', AUTH)
       .send(d);
     expect(res.status).toBe(400);
   });
@@ -143,9 +174,9 @@ describe('API /api/v1/invoices', () => {
   it('exige la catégorie d’opération', async () => {
     const d = draft();
     delete d.operationCategory;
-    const res = await request(appWith({}))
+    const res = await request(appWith())
       .post('/api/v1/invoices/preview')
-      .set('x-api-key', KEY)
+      .set('Authorization', AUTH)
       .send(d);
     expect(res.status).toBe(400);
   });
@@ -156,14 +187,14 @@ describe('API /api/v1/invoices', () => {
         { description: 'Formation', quantity: 1, unitPrice: 100, vatRate: 0 },
       ],
     });
-    const bad = await request(appWith({}))
+    const bad = await request(appWith())
       .post('/api/v1/invoices/preview')
-      .set('x-api-key', KEY)
+      .set('Authorization', AUTH)
       .send(d);
     expect(bad.status).toBe(400);
-    const ok = await request(appWith({}))
+    const ok = await request(appWith())
       .post('/api/v1/invoices/preview')
-      .set('x-api-key', KEY)
+      .set('Authorization', AUTH)
       .send({
         ...d,
         vatExemptionReason: 'TVA non applicable, art. 293 B du CGI',
@@ -189,7 +220,7 @@ describe('API /api/v1/invoices', () => {
     }));
     const res = await request(appWith({ query }))
       .post('/api/v1/invoices')
-      .set('x-api-key', KEY)
+      .set('Authorization', AUTH)
       .send(draft());
     expect(res.status).toBe(201);
     expect(res.body.invoice.status).toBe('draft');
@@ -217,7 +248,7 @@ describe('API /api/v1/invoices', () => {
     };
     const res = await request(appWith({ connect: async () => client }))
       .post('/api/v1/invoices/7/issue')
-      .set('x-api-key', KEY);
+      .set('Authorization', AUTH);
     expect(res.status).toBe(200);
     expect(res.body.invoice.number).toBe('F-2026-00003');
     expect(client.query).toHaveBeenCalledWith('commit');
@@ -235,7 +266,7 @@ describe('API /api/v1/invoices', () => {
     };
     const res = await request(appWith({ connect: async () => client }))
       .post('/api/v1/invoices/7/issue')
-      .set('x-api-key', KEY);
+      .set('Authorization', AUTH);
     expect(res.status).toBe(409);
     expect(client.query).toHaveBeenCalledWith('rollback');
   });

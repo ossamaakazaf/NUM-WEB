@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
-import { api, euros, dateFr, CATEGORIES, TAUX_TVA, chargerVendeur } from "../../../lib/factures";
+import { api, euros, dateFr, CATEGORIES, TAUX_TVA } from "../../../lib/factures";
+import { useSession } from "../../../lib/compte";
 
 const TYPES = {
   b2c_sale: "Vente à un particulier (B2C)",
@@ -14,7 +15,8 @@ const premierDuMois = () => new Date().toISOString().slice(0, 8) + "01";
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 export default function EReportingPage() {
-  const [siren, setSiren] = useState("");
+  // Les opérations sont déclarées au nom de l'entreprise du compte connecté
+  const organisation = useSession()?.organization;
   const [operation, setOperation] = useState({
     kind: "b2c_sale",
     operationDate: aujourdhui(),
@@ -45,13 +47,6 @@ export default function EReportingPage() {
     charger();
   }, [charger]);
 
-  // Le SIREN mémorisé n'est lisible qu'après le montage (localStorage)
-  useEffect(() => {
-    const v = chargerVendeur();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (v?.siren) setSiren(v.siren);
-  }, []);
-
   async function ajouter(e) {
     e.preventDefault();
     setErreur("");
@@ -61,7 +56,6 @@ export default function EReportingPage() {
         method: "POST",
         body: {
           ...operation,
-          sellerSiren: siren,
           vatRate: Number(operation.vatRate),
           amountHt: Number(operation.amountHt),
           country: operation.kind === "international_sale" && operation.country ? operation.country : undefined,
@@ -80,7 +74,7 @@ export default function EReportingPage() {
     setErreur("");
     setMessage("");
     try {
-      const r = await api("ereporting/reports", { method: "POST", body: { ...periode, sellerSiren: siren } });
+      const r = await api("ereporting/reports", { method: "POST", body: periode });
       setMessage(`Déclaration transmise (${r.report.platform_id}).`);
       await charger();
     } catch (err) {
@@ -111,9 +105,9 @@ export default function EReportingPage() {
           <Glass style={{ padding: 16 }}>
             <div className="nw-h2">Nouvelle opération</div>
             <form className="nw-form" onSubmit={ajouter}>
-              <div>
-                <label className="nw-label">SIREN de votre entreprise *</label>
-                <input className="nw-input" value={siren} onChange={(e) => setSiren(e.target.value)} required />
+              <div className="nw-muted" style={{ fontSize: 14 }}>
+                Déclarant : <strong style={{ color: "#0f172a" }}>{organisation?.name || "…"}</strong>
+                {organisation && <> · SIREN {organisation.siren}</>}
               </div>
               <div className="nw-grid2">
                 <div>
@@ -170,7 +164,7 @@ export default function EReportingPage() {
               </div>
             </div>
             <div className="nw-actions" style={{ marginTop: 12 }}>
-              <button className="nw-btn nw-btn-primaire" onClick={declarer} disabled={!siren}>Transmettre via la plateforme</button>
+              <button className="nw-btn nw-btn-primaire" onClick={declarer}>Transmettre via la plateforme</button>
             </div>
             <div className="nw-h2" style={{ marginTop: 18 }}>Déclarations envoyées</div>
             {declarations.length === 0 ? (
