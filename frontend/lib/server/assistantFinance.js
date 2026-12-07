@@ -2,18 +2,32 @@
 // brouillons. L'assistant ne modifie rien lui-même : il propose, l'utilisateur valide.
 
 import { backendJson } from "./backend";
+import {
+  indicateurs,
+  chiffreAffairesParMois,
+  meilleursClients,
+  balanceAgee,
+  relancesSuggerees,
+  modeleRelance,
+  previsionTresorerie,
+} from "../finance/analyse.mjs";
 
 const jour = (d) => new Date(d).toISOString().slice(0, 10);
-const arrondi = (n) => Math.round(Number(n) * 100) / 100;
 
-async function toutesLesFactures() {
-  const lots = await Promise.all(
-    ["outgoing", "incoming"].map((d) => backendJson(`/invoices?limit=100&direction=${d}`))
-  );
-  for (const l of lots) {
-    if (!l.ok) throw new Error(l.data?.error || "Serveur de facturation indisponible");
-  }
-  return lots.flatMap((l) => l.data.items);
+// Toutes les factures (émises et reçues), par pages de 100 (plafond : 2 000 par sens).
+export async function toutesLesFactures() {
+  const parSens = async (sens) => {
+    const items = [];
+    for (let offset = 0; offset < 2000; offset += 100) {
+      const l = await backendJson(`/invoices?limit=100&offset=${offset}&direction=${sens}`);
+      if (!l.ok) throw new Error(l.data?.error || "Serveur de facturation indisponible");
+      items.push(...l.data.items);
+      if (l.data.items.length < 100) break;
+    }
+    return items;
+  };
+  const lots = await Promise.all(["outgoing", "incoming"].map(parSens));
+  return lots.flat();
 }
 
 function resumeFacture(f) {
@@ -55,8 +69,51 @@ export const OUTILS = [
     function: {
       name: "resume_tresorerie",
       description:
-        "Calcule les indicateurs financiers : chiffre d'affaires facturé, encaissé, reste à encaisser, retards, factures fournisseurs à payer et échéances des 30 prochains jours.",
+        "Indicateurs clés : chiffre d'affaires HT (total et année en cours), encaissé, reste à encaisser, retards, délai moyen de paiement des clients, part des paiements en retard, factures fournisseurs à payer.",
       parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "analyse_chiffre_affaires",
+      description:
+        "Chiffre d'affaires mois par mois sur 12 mois (facturé HT et encaissé TTC), évolution vs mois précédent, moyenne des 3 derniers mois, meilleurs clients et part du premier client (risque de dépendance).",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "balance_agee",
+      description: "Balance âgée des créances clients : montants impayés non échus, en retard de 1-30, 31-60, 61-90 et plus de 90 jours.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "relances_suggerees",
+      description:
+        "Factures clients à relancer (en retard ou échéance sous 3 jours), classées par urgence, avec niveau conseillé (rappel, relance ferme, mise en demeure), pénalités de retard calculées et un modèle d'e-mail prêt à envoyer.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "prevision_tresorerie",
+      description:
+        "Prévision de trésorerie semaine par semaine sur 13 semaines : encaissements clients attendus à échéance, paiements fournisseurs, solde projeté et semaine la plus tendue. Les créances de plus de 60 jours de retard sont exclues (incertaines).",
+      parameters: {
+        type: "object",
+        properties: {
+          soldeInitial: { type: ["number", "null"], description: "Solde bancaire actuel en euros, s'il est connu" },
+          ventesEstimees: { type: "boolean", description: "Ajouter les ventes futures estimées d'après la moyenne des 3 derniers mois" },
+        },
+        required: ["soldeInitial", "ventesEstimees"],
+        additionalProperties: false,
+      },
     },
   },
   {
@@ -141,26 +198,33 @@ export async function executerOutil(nom, args, contexte) {
   }
 
   if (nom === "resume_tresorerie") {
+    return indicateurs(await toutesLesFactures());
+  }
+
+  if (nom === "analyse_chiffre_affaires") {
     const liste = await toutesLesFactures();
-    const emises = liste.filter((f) => f.direction === "outgoing" && f.status === "issued");
-    const recues = liste.filter((f) => f.direction === "incoming");
-    const somme = (l) => arrondi(l.reduce((s, f) => s + Number(f.totalTtc), 0));
-    const aujourdhui = jour(new Date());
-    const dans30 = jour(Date.now() + 30 * 86400000);
-    const impayees = emises.filter((f) => !f.paidAt);
-    const retard = impayees.filter((f) => f.dueDate < aujourdhui);
-    const fournisseursAPayer = recues.filter((f) => ![210, 211, 212].includes(f.lifecycleCode));
+    return { ...chiffreAffairesParMois(liste), ...meilleursClients(liste, 10) };
+  }
+
+  if (nom === "balance_agee") {
+    return balanceAgee(await toutesLesFactures());
+  }
+
+  if (nom === "relances_suggerees") {
+    const relances = relancesSuggerees(await toutesLesFactures());
     return {
-      date: aujourdhui,
-      factureTtc: somme(emises),
-      encaisseTtc: somme(emises.filter((f) => f.paidAt)),
-      resteAEncaisserTtc: somme(impayees),
-      enRetard: { nombre: retard.length, montantTtc: somme(retard), factures: retard.map(resumeFacture) },
-      aEncaisserSous30Jours: somme(impayees.filter((f) => f.dueDate >= aujourdhui && f.dueDate <= dans30)),
-      fournisseursAPayerTtc: somme(fournisseursAPayer),
-      fournisseursSous30Jours: somme(fournisseursAPayer.filter((f) => f.dueDate && f.dueDate <= dans30)),
-      brouillons: liste.filter((f) => f.status === "draft").length,
+      nombre: relances.length,
+      relances: relances.slice(0, 20).map((r) => ({ ...r, modele: modeleRelance(r, contexte.vendeur) })),
     };
+  }
+
+  if (nom === "prevision_tresorerie") {
+    const p = previsionTresorerie(await toutesLesFactures(), {
+      soldeInitial: args.soldeInitial ?? contexte.soldeInitial ?? 0,
+      ventesEstimees: Boolean(args.ventesEstimees),
+    });
+    // Détails ligne à ligne inutiles pour le modèle : on garde les totaux
+    return { ...p, semaines: p.semaines.map(({ details: _d, ...t }) => t) };
   }
 
   if (nom === "details_facture") {
