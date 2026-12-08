@@ -344,7 +344,9 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 }
 
 @media (max-width: 1040px) {
-  .nw-nav, .nw-header-actions .nw-cta { display: none; }
+  .nw-nav { display: none; }
+  /* Le bouton Connexion reste visible à côté du menu, en plus compact */
+  .nw-header-actions .nw-cta { padding: 8px 12px; font-size: 13.5px; }
   .nw-burger { display: inline-flex; }
   .nw-mobile {
     display: block;
@@ -2244,4 +2246,17 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 /* Lien du compte dans l'en-tête */
 .nw-compte-lien { display: inline-flex; align-items: center; gap: 8px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nw-compte-initiale { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 999px; background: #eaf2ff; color: #2563eb; font-size: 12px; font-weight: 800; border: 1px solid #dde8fb; }
-@media (max-width: 1040px) { .nw-header-actions .nw-compte-lien { display: none; } }
+/* Sur petit écran, seule l'initiale de l'utilisateur reste dans l'en-tête */
+@media (max-width: 1040px) {
+  .nw-header-actions .nw-compte-lien { font-size: 0; gap: 0; padding: 4px; }
+  .nw-header-actions .nw-compte-lien::after { display: none; }
+  .nw-header-actions .nw-compte-initiale { width: 34px; height: 34px; font-size: 14px; }
+}
+/* Très petits écrans (≈ 320 px) : logo, bouton Connexion et menu tiennent sur une ligne */
+@media (max-width: 380px) {
+  .nw-header-inner { padding: 10px 12px; gap: 8px; }
+  .nw-logo { gap: 6px; font-size: 15px; }
+  .nw-logo img { width: 28px; height: 28px; }
+  .nw-header-actions { gap: 6px; margin-left: auto; }
+  .nw-header-actions .nw-cta { padding: 7px 10px; font-size: 13px; }
+}
