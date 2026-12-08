@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Container, Glass, PrimaryBtnLink, BtnLink } from "../components/Ui";
+import { useSession } from "../lib/compte";
 import HeroMockup from "../components/home/HeroMockup";
 import { TitreSection, BandeauOutils, Bento, Chiffres, Etapes, Faq, AppelFinal } from "../components/home/Sections";
 import { SERVICES } from "../lib/services";
 import Image from "next/image";
 
 export default function HomePage() {
+  const session = useSession();
   const [activeSlug, setActiveSlug] = useState(SERVICES[0]?.slug || "marketing");
   const active = SERVICES.find((s) => s.slug === activeSlug) || SERVICES[0];
   const panelRef = useRef(null);
@@ -41,7 +43,10 @@ export default function HomePage() {
             spécialisés qui automatisent le travail répétitif.
           </p>
           <div className="nw-hero-actions">
-            <PrimaryBtnLink href="/abonnements">Commencer maintenant →</PrimaryBtnLink>
+            {/* Visiteur : création du compte ; déjà connecté : ses factures */}
+            <PrimaryBtnLink href={session ? "/factures" : "/inscription"}>
+              {session ? "Mon espace factures →" : "Commencer maintenant →"}
+            </PrimaryBtnLink>
             <BtnLink href="/interface">Voir l’interface</BtnLink>
           </div>
           <div className="nw-hero-points">
