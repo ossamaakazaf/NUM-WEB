@@ -26,6 +26,9 @@ export default function Header() {
   const compte = session
     ? { href: "/compte", texte: session.user.name, titre: `${session.user.name} · ${session.organization.name}` }
     : { href: "/connexion", texte: "Connexion", titre: "Se connecter à l’espace de gestion" };
+  // Lien direct vers la bonne page : la connexion si personne n'est connecté,
+  // sans dépendre de la redirection du middleware.
+  const espace = session === null ? "/connexion?suite=%2Ffactures" : "/factures";
   const [ouvert, setOuvert] = useState(null); // menu déroulant ouvert (bureau)
   const [mobile, setMobile] = useState(false);
   const [defile, setDefile] = useState(false);
@@ -141,7 +144,7 @@ export default function Header() {
               {compte.texte}
             </Link>
           )}
-          <Link href="/factures" className="nw-cta">
+          <Link href={espace} className="nw-cta">
             Espace de gestion <span aria-hidden="true">→</span>
           </Link>
           <button
@@ -183,7 +186,7 @@ export default function Header() {
               {session ? `Mon compte (${session.user.name})` : "Connexion"}
             </Link>
           )}
-          <Link href="/factures" className="nw-cta" style={{ justifyContent: "center", marginTop: 10 }}>
+          <Link href={espace} className="nw-cta" style={{ justifyContent: "center", marginTop: 10 }}>
             Espace de gestion →
           </Link>
         </div>
