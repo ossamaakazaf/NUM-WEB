@@ -11,6 +11,7 @@ const dns = require('dns').promises; // pour résoudre l’IPv4 au démarrage
 const { Pool } = require('pg');
 require('./db').configurePgTypes();
 const { createApp } = require('./app');
+const { mailStatus } = require('./mail');
 
 // ===== DB (initialisée après IPv4 resolve)
 let pool;
@@ -57,6 +58,7 @@ let server;
     const PORT = process.env.PORT || 5555;
     server = app.listen(PORT, () => {
       console.log(`Serveur NUMÉWEB lancé sur http://localhost:${PORT}`);
+      console.log(`[mail] e-mails ${mailStatus()}`);
     });
   } catch (e) {
     console.error('Startup error (DB IPv4):', e);
