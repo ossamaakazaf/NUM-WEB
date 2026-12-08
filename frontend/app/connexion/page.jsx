@@ -60,16 +60,21 @@ function Formulaire() {
           {chargement ? "Connexion…" : "Se connecter"}
         </button>
       </form>
-      <p className="nw-muted" style={{ marginTop: 16, fontSize: 14 }}>
-        Pas encore de compte ?{" "}
-        <Link href={`/inscription?suite=${encodeURIComponent(suite)}`} style={{ color: "#2563eb", fontWeight: 600 }}>
-          Créer le compte de votre entreprise
-        </Link>
-        <br />
+      <p style={{ marginTop: 14, fontSize: 14 }}>
         <Link href="/mot-de-passe-oublie" style={{ color: "#2563eb", fontWeight: 600 }}>
           Mot de passe oublié ?
         </Link>
       </p>
+      <div style={{ borderTop: "1px solid #dde8fb", marginTop: 18, paddingTop: 18 }}>
+        <div className="nw-muted" style={{ fontSize: 14, marginBottom: 10 }}>Pas encore de compte ?</div>
+        <Link
+          href={`/inscription?suite=${encodeURIComponent(suite)}`}
+          className="nw-btn"
+          style={{ display: "flex", justifyContent: "center", textDecoration: "none" }}
+        >
+          Créer le compte de votre entreprise
+        </Link>
+      </div>
     </>
   );
 }
