@@ -12,16 +12,30 @@ const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)(
   'intégration PostgreSQL : facturation électronique',
   () => {
-    const KEY = 'cle-integration';
     let pool;
     let app;
-    const api = (method, p) =>
-      request(app)[method](`/api/v1${p}`).set('x-api-key', KEY);
+    let token; // session de l'administrateur de NUMÉWEB SAS
+    // Service d'e-mail simulé : garde les messages envoyés
+    const sent = [];
+    const mailer = {
+      enabled: true,
+      send: async (m) => {
+        sent.push(m);
+      },
+    };
+    const lastLink = () =>
+      /https?:\/\/\S+jeton=([A-Za-z0-9_-]+)/.exec(sent.at(-1).text);
+    const as = (t) => (method, p) =>
+      request(app)[method](`/api/v1${p}`).set('Authorization', `Bearer ${t}`);
+    const api = (method, p) => as(token)(method, p);
+    const register = (body) =>
+      request(app).post('/api/v1/auth/register').send(body);
+    const login = (email, password) =>
+      request(app).post('/api/v1/auth/login').send({ email, password });
 
     beforeAll(async () => {
       const { Pool } = require('pg');
       require('../db').configurePgTypes();
-      process.env.INVOICING_API_KEY = KEY;
       process.env.EINVOICING_PLATFORM = 'sandbox';
       const admin = new Pool({ connectionString: url });
       await admin.query(
@@ -39,12 +53,22 @@ describe.skipIf(!url)(
       await pool.query(schema);
       await pool.query(schema); // idempotent
       const { createApp } = require('../app');
-      app = createApp({ getPool: () => pool });
+      app = createApp({ getPool: () => pool, mailer });
+
+      const r = await register({
+        name: 'Ossama',
+        email: 'Admin@NumeWeb.fr',
+        password: 'motdepasse-solide',
+        company: { name: 'NUMÉWEB SAS', siren: '732 829 320' },
+      });
+      expect(r.status).toBe(201);
+      expect(r.body.user.role).toBe('owner');
+      expect(r.body.organization.seller.siren).toBe('732829320');
+      token = r.body.token;
     });
 
     afterAll(async () => {
       if (pool) await pool.end();
-      delete process.env.INVOICING_API_KEY;
     });
 
     const address = {
@@ -163,6 +187,239 @@ describe.skipIf(!url)(
       expect(
         (await api('post', '/ereporting/reports').send(period)).status,
       ).toBe(409);
+    });
+
+    it('refuse un second compte pour le même SIREN ou le même e-mail', async () => {
+      const memeSiren = await register({
+        name: 'Autre',
+        email: 'autre@numeweb.fr',
+        password: 'motdepasse-solide',
+        company: { name: 'NUMÉWEB', siren: '732829320' },
+      });
+      expect(memeSiren.status).toBe(409);
+      const memeEmail = await register({
+        name: 'Autre',
+        email: 'admin@numeweb.fr',
+        password: 'motdepasse-solide',
+        company: { name: 'Client SARL', siren: '552100554' },
+      });
+      expect(memeEmail.status).toBe(409);
+      const court = await register({
+        name: 'Autre',
+        email: 'x@client.fr',
+        password: 'court',
+        company: { name: 'Client SARL', siren: '552100554' },
+      });
+      expect(court.status).toBe(400);
+    });
+
+    it('connecte, renvoie le profil et déconnecte', async () => {
+      expect((await login('admin@numeweb.fr', 'mauvais-mdp')).status).toBe(401);
+      expect((await login('inconnu@numeweb.fr', 'mauvais-mdp')).status).toBe(
+        401,
+      );
+      const ok = await login('ADMIN@numeweb.fr', 'motdepasse-solide');
+      expect(ok.status).toBe(200);
+      const t = ok.body.token;
+      const me = await as(t)('get', '/auth/me');
+      expect(me.body.user.email).toBe('admin@numeweb.fr');
+      expect(me.body.organization.name).toBe('NUMÉWEB SAS');
+      await as(t)('post', '/auth/logout');
+      expect((await as(t)('get', '/auth/me')).status).toBe(401);
+      expect((await as(token)('get', '/auth/me')).status).toBe(200);
+    });
+
+    it('cloisonne les factures et l’e-reporting entre entreprises', async () => {
+      const r = await register({
+        name: 'Cliente',
+        email: 'compta@client.fr',
+        password: 'motdepasse-client',
+        company: { name: 'Client SARL', siren: '552100554' },
+      });
+      expect(r.status).toBe(201);
+      const client = as(r.body.token);
+
+      const mine = await api('get', '/invoices');
+      expect(mine.body.items.length).toBeGreaterThan(0);
+      const id = mine.body.items.find((i) => i.direction === 'outgoing').id;
+
+      // Ni les factures émises par NUMÉWEB, ni la facture que celle-ci a reçue
+      const list = await client('get', '/invoices');
+      expect(list.body.items).toEqual([]);
+      expect((await client('get', `/invoices/${id}`)).status).toBe(404);
+      expect(
+        (await client('get', `/invoices/${id}/events`)).body.items,
+      ).toEqual([]);
+      expect(
+        (await client('post', `/invoices/${id}/paid`).send({})).status,
+      ).toBe(404);
+      expect((await client('get', `/invoices/${id}/facturx.pdf`)).status).toBe(
+        404,
+      );
+      // Pas de facture au nom d'une autre entreprise
+      expect((await client('post', '/invoices').send(draft)).status).toBe(403);
+      expect((await client('get', '/ereporting/entries')).body.items).toEqual(
+        [],
+      );
+      expect(
+        (
+          await client('post', '/ereporting/entries').send({
+            sellerSiren: '732829320',
+            kind: 'b2c_sale',
+            operationDate: '2026-12-03',
+            operationCategory: 'biens',
+            vatRate: 20,
+            amountHt: 10,
+          })
+        ).status,
+      ).toBe(403);
+    });
+
+    it('invite un collaborateur, puis le retire', async () => {
+      const inv = await api('post', '/auth/invitations').send({
+        email: 'Equipe@NumeWeb.fr',
+      });
+      expect(inv.status).toBe(201);
+      const info = await request(app).get(
+        `/api/v1/auth/invitations/token/${inv.body.token}`,
+      );
+      expect(info.body.invitation).toEqual({
+        email: 'equipe@numeweb.fr',
+        organizationName: 'NUMÉWEB SAS',
+      });
+
+      const accepted = await request(app)
+        .post('/api/v1/auth/invitations/accept')
+        .send({
+          token: inv.body.token,
+          name: 'Léa',
+          password: 'motdepasse-lea',
+        });
+      expect(accepted.status).toBe(201);
+      expect(accepted.body.user.role).toBe('member');
+      // Lien à usage unique
+      expect(
+        (
+          await request(app).post('/api/v1/auth/invitations/accept').send({
+            token: inv.body.token,
+            name: 'X',
+            password: 'motdepasse-x1',
+          })
+        ).status,
+      ).toBe(404);
+
+      const lea = as(accepted.body.token);
+      expect((await lea('get', '/invoices')).body.items.length).toBeGreaterThan(
+        0,
+      );
+      expect(
+        (await lea('put', '/auth/organization').send({ name: 'Piratage' }))
+          .status,
+      ).toBe(403);
+      expect(
+        (await lea('post', '/auth/invitations').send({ email: 'a@b.fr' }))
+          .status,
+      ).toBe(403);
+
+      const members = await api('get', '/auth/members');
+      expect(members.body.items.map((m) => m.email)).toEqual([
+        'admin@numeweb.fr',
+        'equipe@numeweb.fr',
+      ]);
+      const leaId = accepted.body.user.id;
+      expect((await api('delete', `/auth/members/${leaId}`)).status).toBe(200);
+      expect((await lea('get', '/invoices')).status).toBe(401);
+    });
+
+    it('met à jour la fiche entreprise et change le mot de passe', async () => {
+      const profile = {
+        name: 'NUMÉWEB SAS',
+        siret: '73282932000074',
+        vatNumber: null,
+        address,
+        email: 'contact@numeweb.fr',
+        legalForm: 'SAS',
+        shareCapital: 1000,
+        rcs: 'RCS Paris',
+      };
+      const bad = await api('put', '/auth/organization').send({
+        ...profile,
+        siret: '55210055400013',
+      });
+      expect(bad.status).toBe(400);
+      const ok = await api('put', '/auth/organization').send(profile);
+      expect(ok.status).toBe(200);
+      expect(ok.body.organization.seller).toMatchObject({
+        siren: '732829320',
+        legalForm: 'SAS',
+      });
+
+      const other = await login('admin@numeweb.fr', 'motdepasse-solide');
+      expect(
+        (
+          await api('put', '/auth/password').send({
+            currentPassword: 'faux-mot-de-passe',
+            newPassword: 'nouveau-motdepasse',
+          })
+        ).status,
+      ).toBe(400);
+      const changed = await api('put', '/auth/password').send({
+        currentPassword: 'motdepasse-solide',
+        newPassword: 'nouveau-motdepasse',
+      });
+      expect(changed.status).toBe(200);
+      // Les autres sessions sont fermées, la session courante reste valide
+      expect((await as(other.body.token)('get', '/auth/me')).status).toBe(401);
+      expect((await api('get', '/auth/me')).status).toBe(200);
+      expect(
+        (await login('admin@numeweb.fr', 'nouveau-motdepasse')).status,
+      ).toBe(200);
+    });
+
+    it('envoie l’invitation par e-mail', async () => {
+      const inv = await api('post', '/auth/invitations').send({
+        email: 'compta@numeweb.fr',
+      });
+      expect(inv.body.emailSent).toBe(true);
+      expect(sent.at(-1).to).toBe('compta@numeweb.fr');
+      expect(sent.at(-1).subject).toContain('NUMÉWEB SAS');
+      expect(lastLink()[1]).toBe(inv.body.token);
+    });
+
+    it('réinitialise un mot de passe oublié par e-mail', async () => {
+      const forgot = (email) =>
+        request(app).post('/api/v1/auth/password/forgot').send({ email });
+      const before = sent.length;
+      // Adresse inconnue : même réponse, aucun e-mail
+      expect((await forgot('personne@nulle-part.fr')).status).toBe(200);
+      expect(sent.length).toBe(before);
+
+      const other = await login('admin@numeweb.fr', 'nouveau-motdepasse');
+      expect((await forgot('Admin@NumeWeb.fr')).status).toBe(200);
+      expect(sent.at(-1).to).toBe('admin@numeweb.fr');
+      const [url, jeton] = lastLink();
+      expect(url).toContain('/reinitialiser?jeton=');
+
+      const reset = (t, password) =>
+        request(app)
+          .post('/api/v1/auth/password/reset')
+          .send({ token: t, password });
+      expect((await reset('jeton-bidon', 'mot-de-passe-neuf')).status).toBe(
+        400,
+      );
+      const ok = await reset(jeton, 'mot-de-passe-neuf');
+      expect(ok.status).toBe(200);
+      expect(ok.body.user.email).toBe('admin@numeweb.fr');
+      // Usage unique, anciennes sessions fermées, nouveau mot de passe actif
+      expect((await reset(jeton, 'encore-un-autre')).status).toBe(400);
+      expect((await as(other.body.token)('get', '/auth/me')).status).toBe(401);
+      expect(
+        (await login('admin@numeweb.fr', 'nouveau-motdepasse')).status,
+      ).toBe(401);
+      expect(
+        (await login('admin@numeweb.fr', 'mot-de-passe-neuf')).status,
+      ).toBe(200);
+      token = ok.body.token;
     });
   },
 );

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { notFound } from "next/navigation";
 import { Container, Kicker, Glass, PrimaryBtnLink, BtnLink } from "../../../components/Ui";
 import { SERVICES } from "../../../lib/services";
+import Image from "next/image";
 
 export default function ServiceDetailPage({ params }) {
   const { slug } = React.use(params);
@@ -220,7 +221,8 @@ export default function ServiceDetailPage({ params }) {
                   alignItems: "flex-end",
                 }}
               >
-                <img
+                <Image
+                  width={427} height={640}
                   src={activePerson.file}
                   alt={activePerson.prenom}
                   style={{

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Container, Kicker, Glass, BtnLink } from "../../components/Ui";
-import { chargerVendeur, CLE_BROUILLON, euros, dateFr } from "../../lib/factures";
+import { CLE_BROUILLON, euros, dateFr } from "../../lib/factures";
+import { useSession, versConnexion } from "../../lib/compte";
 import { modeleRelance } from "../../lib/finance/analyse.mjs";
 import { BarresCA, BarreBalance, CourbeTresorerie } from "../../components/finance/Graphiques";
 import Markdown from "../../components/finance/Markdown";
@@ -121,9 +122,9 @@ function Apercu({ a, allerA, demander }) {
 
 // --- Relances ---------------------------------------------------------------
 
-function Relance({ r, demander }) {
+function Relance({ r, demander, vendeur }) {
   const [ouvert, setOuvert] = useState(false);
-  const modele = modeleRelance(r, chargerVendeur());
+  const modele = modeleRelance(r, vendeur);
   const [objet, setObjet] = useState(modele.objet);
   const [corps, setCorps] = useState(modele.corps);
   const [copie, setCopie] = useState(false);
@@ -178,6 +179,7 @@ function Relance({ r, demander }) {
 }
 
 function Relances({ a, demander }) {
+  const vendeur = useSession()?.organization?.seller || null;
   const total = a.relances.reduce((s, r) => s + r.montantTtc, 0);
   if (!a.relances.length) {
     return (
@@ -194,7 +196,8 @@ function Relances({ a, demander }) {
         <strong style={{ color: "#0f172a" }}>{a.relances.length} facture(s)</strong> à relancer pour <strong style={{ color: "#0f172a" }}>{euros(total)} TTC</strong>, de la plus urgente à la moins urgente. Le niveau de relance s’adapte au retard : rappel amiable (jusqu’à 15 j), relance ferme (jusqu’à 45 j), puis mise en demeure.
       </div>
       {a.relances.map((r) => (
-        <Relance key={r.id} r={r} demander={demander} />
+        // La clé inclut le nom de l'entreprise : le modèle est recalculé une fois la session chargée
+        <Relance key={`${r.id}-${vendeur?.name || ""}`} r={r} demander={demander} vendeur={vendeur} />
       ))}
     </div>
   );
@@ -419,6 +422,7 @@ export default function AssistantFinancePage() {
     fetch(`/api/assistant-finance/analyse?solde=${solde}&ventes=${ventes ? 1 : 0}`, { cache: "no-store" })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
+        if (res.status === 401) versConnexion();
         if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
         return data;
       })
@@ -445,9 +449,10 @@ export default function AssistantFinancePage() {
       const res = await fetch("/api/assistant-finance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: suite, vendeur: chargerVendeur(), soldeInitial: solde || null }),
+        body: JSON.stringify({ messages: suite, soldeInitial: solde || null }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401) versConnexion();
       if (!res.ok) throw new Error(data.error || "Erreur de l’assistant.");
       setMessages([...suite, { role: "assistant", content: data.reply }]);
       if (data.brouillon) setBrouillon(data.brouillon);

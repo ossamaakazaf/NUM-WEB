@@ -1,3 +1,4 @@
+import Image from "next/image";
 function getItemText(item) {
   if (typeof item === "string") return item;
   if (item && typeof item === "object") {
@@ -13,6 +14,8 @@ function renderSection(section) {
       <section className="nw-site-hero-centered">
         {section.image && (
           <div className="nw-site-hero-image-wrap">
+            {/* Image générée par l'IA ou importée (URL data:) : pas d'optimisation possible */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={section.image} alt="" className="nw-site-hero-image" />
           </div>
         )}
@@ -87,9 +90,11 @@ export default function SiteRenderer({
             style={{ display: "flex", alignItems: "center", gap: 10 }}
           >
             {/* LOGO NUMEWEB */}
-            <img
+            <Image
               src="/logo-numeweb.png"
               alt="NUMÉWEB"
+              width={36}
+              height={36}
               style={{
                 width: 36,
                 height: 36,

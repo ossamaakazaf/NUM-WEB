@@ -39,6 +39,9 @@ create table if not exists invoices (
 );
 
 create index if not exists invoices_created_at_idx on invoices (created_at desc);
+-- Chaque entreprise voit ses factures émises (vendeur) et reçues (acheteur)
+create index if not exists invoices_seller_idx on invoices (seller_siren, created_at desc);
+create index if not exists invoices_buyer_idx on invoices (buyer_siren, created_at desc);
 
 -- Une séquence par vendeur et par année : numérotation continue sans trou.
 create table if not exists invoice_counters (
@@ -93,3 +96,82 @@ create table if not exists ereporting_entries (
 
 create index if not exists ereporting_entries_period_idx
   on ereporting_entries (seller_siren, operation_date);
+
+-- ===== Comptes utilisateurs
+-- Une entreprise (SIREN) = un compte. Ses factures et son e-reporting sont
+-- rattachés par le SIREN : les données saisies avant les comptes y sont reprises.
+
+create table if not exists organizations (
+  id bigint generated always as identity primary key,
+  siren char(9) not null unique,
+  name text not null,
+  profile jsonb not null default '{}'::jsonb, -- fiche vendeur : adresse, TVA, forme juridique…
+  created_at timestamptz not null default now()
+);
+
+create table if not exists users (
+  id bigint generated always as identity primary key,
+  organization_id bigint not null references organizations(id) on delete cascade,
+  email text not null,
+  name text not null,
+  password_hash text not null, -- scrypt
+  role text not null default 'member' check (role in ('owner', 'member')),
+  created_at timestamptz not null default now(),
+  last_login_at timestamptz
+);
+
+create unique index if not exists users_email_idx on users (lower(email));
+create index if not exists users_organization_idx on users (organization_id);
+
+-- Sessions : seule l'empreinte SHA-256 du jeton est stockée
+create table if not exists sessions (
+  token_hash text primary key,
+  user_id bigint not null references users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+
+create index if not exists sessions_user_idx on sessions (user_id);
+
+create table if not exists invitations (
+  id bigint generated always as identity primary key,
+  organization_id bigint not null references organizations(id) on delete cascade,
+  email text not null,
+  role text not null default 'member' check (role in ('owner', 'member')),
+  token_hash text not null unique,
+  invited_by bigint references users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  accepted_at timestamptz
+);
+
+create index if not exists invitations_organization_idx on invitations (organization_id);
+
+-- Liens de réinitialisation de mot de passe (empreinte du jeton, une heure, usage unique)
+create table if not exists password_resets (
+  token_hash text primary key,
+  user_id bigint not null references users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+
+create index if not exists password_resets_user_idx on password_resets (user_id);
+
+-- ===== Sécurité Supabase : fermer l'API automatique (PostgREST)
+-- Supabase expose les tables du schéma public via son API REST avec la clé « anon ».
+-- NUMÉWEB n'utilise pas cette API : le backend se connecte directement à PostgreSQL
+-- en tant que propriétaire des tables, et n'est donc pas concerné par RLS.
+-- Activer RLS sans aucune politique interdit tout accès par l'API.
+
+alter table subscribers enable row level security;
+alter table invoices enable row level security;
+alter table invoice_counters enable row level security;
+alter table invoice_events enable row level security;
+alter table ereporting_reports enable row level security;
+alter table ereporting_entries enable row level security;
+alter table organizations enable row level security;
+alter table users enable row level security;
+alter table sessions enable row level security;
+alter table invitations enable row level security;
+alter table password_resets enable row level security;

@@ -5,7 +5,8 @@
 
 const express = require('express');
 const { celebrate, Joi } = require('celebrate');
-const { requireApiKey } = require('../invoicing/auth');
+const { createRequireAuth } = require('../accounts/middleware');
+const { ownedBy } = require('../invoicing/scope');
 const { getPlatform } = require('./platforms');
 const { LIFECYCLE, BUYER_STATUSES } = require('./lifecycle');
 const service = require('./service');
@@ -19,6 +20,18 @@ const sirenField = Joi.string()
   .replace(/\s/g, '')
   .custom((v, h) => (isValidSiren(v) ? v : h.error('any.invalid')))
   .messages({ 'any.invalid': 'SIREN invalide' });
+
+// SIREN déclarant : celui de l'entreprise connectée (un autre est refusé)
+function ownSiren(req) {
+  const given = req.body.sellerSiren;
+  if (given && given !== req.organization.siren) {
+    throw new service.HttpError(
+      403,
+      `Les opérations doivent être déclarées au nom de votre entreprise (SIREN ${req.organization.siren})`,
+    );
+  }
+  return req.organization.siren;
+}
 
 // Transforme une HttpError du service en réponse JSON
 const handle = (fn) => async (req, res, next) => {
@@ -42,6 +55,7 @@ function addInvoiceActions(router, { getPool }) {
         getPool(),
         getPlatform(),
         req.params.id,
+        req.organization.siren,
       );
       res.json({ ok: true, ...r });
     }),
@@ -56,6 +70,7 @@ function addInvoiceActions(router, { getPool }) {
         getPool(),
         getPlatform(),
         req.params.id,
+        req.organization.siren,
         req.body.paidAt,
       );
       res.json({ ok: true, ...r });
@@ -78,6 +93,7 @@ function addInvoiceActions(router, { getPool }) {
         getPool(),
         getPlatform(),
         req.params.id,
+        req.organization.siren,
         req.body.code,
         req.body.message || null,
       );
@@ -90,8 +106,12 @@ function addInvoiceActions(router, { getPool }) {
     idParam,
     handle(async (req, res) => {
       const r = await getPool().query(
-        'select code, label, source, message, created_at as "createdAt" from invoice_events where invoice_id = $1 order by created_at, id',
-        [req.params.id],
+        `select code, label, source, message, created_at as "createdAt"
+         from invoice_events
+         where invoice_id = $1
+           and exists (select 1 from invoices where id = $1 and ${ownedBy(2)})
+         order by created_at, id`,
+        [req.params.id, req.organization.siren],
       );
       res.json({ ok: true, items: r.rows });
     }),
@@ -100,7 +120,7 @@ function addInvoiceActions(router, { getPool }) {
 
 function createPlatformRouter({ getPool }) {
   const router = express.Router();
-  router.use(requireApiKey);
+  router.use(createRequireAuth({ getPool }));
 
   router.get('/', (_req, res) => {
     res.json({ ok: true, platform: getPlatform().name, lifecycle: LIFECYCLE });
@@ -141,13 +161,13 @@ function createPlatformRouter({ getPool }) {
 
 function createEReportingRouter({ getPool }) {
   const router = express.Router();
-  router.use(requireApiKey);
+  router.use(createRequireAuth({ getPool }));
 
   router.post(
     '/entries',
     celebrate({
       body: Joi.object({
-        sellerSiren: sirenField.required(),
+        sellerSiren: sirenField,
         kind: Joi.string()
           .valid('b2c_sale', 'international_sale', 'payment')
           .required(),
@@ -163,7 +183,10 @@ function createEReportingRouter({ getPool }) {
       }),
     }),
     handle(async (req, res) => {
-      const entry = await service.addEReportingEntry(getPool(), req.body);
+      const entry = await service.addEReportingEntry(getPool(), {
+        ...req.body,
+        sellerSiren: ownSiren(req),
+      });
       res.status(201).json({ ok: true, entry });
     }),
   );
@@ -178,8 +201,9 @@ function createEReportingRouter({ getPool }) {
     }),
     handle(async (req, res) => {
       const r = await getPool().query(
-        'select * from ereporting_entries order by operation_date desc, id desc limit $1 offset $2',
-        [req.query.limit, req.query.offset],
+        `select * from ereporting_entries where seller_siren = $3
+         order by operation_date desc, id desc limit $1 offset $2`,
+        [req.query.limit, req.query.offset, req.organization.siren],
       );
       res.json({ ok: true, items: r.rows });
     }),
@@ -189,7 +213,7 @@ function createEReportingRouter({ getPool }) {
     '/reports',
     celebrate({
       body: Joi.object({
-        sellerSiren: sirenField.required(),
+        sellerSiren: sirenField,
         periodStart: Joi.date().iso().required(),
         periodEnd: Joi.date().iso().min(Joi.ref('periodStart')).required(),
       }),
@@ -197,7 +221,7 @@ function createEReportingRouter({ getPool }) {
     handle(async (req, res) => {
       const iso = (d) => new Date(d).toISOString().slice(0, 10);
       const report = await service.sendEReport(getPool(), getPlatform(), {
-        sellerSiren: req.body.sellerSiren,
+        sellerSiren: ownSiren(req),
         periodStart: iso(req.body.periodStart),
         periodEnd: iso(req.body.periodEnd),
       });
@@ -207,9 +231,10 @@ function createEReportingRouter({ getPool }) {
 
   router.get(
     '/reports',
-    handle(async (_req, res) => {
+    handle(async (req, res) => {
       const r = await getPool().query(
-        'select * from ereporting_reports order by created_at desc limit 50',
+        'select * from ereporting_reports where seller_siren = $1 order by created_at desc limit 50',
+        [req.organization.siren],
       );
       res.json({ ok: true, items: r.rows });
     }),

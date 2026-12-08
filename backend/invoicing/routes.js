@@ -1,7 +1,6 @@
 // API du module de facturation : /api/v1/invoices
 //
-// Tant que les comptes utilisateurs n'existent pas, ces routes sont protégées
-// par une clé d'API (variable INVOICING_API_KEY, en-tête x-api-key).
+// Réservé aux utilisateurs connectés ; chaque entreprise ne voit que ses factures.
 
 const express = require('express');
 const { celebrate, Joi } = require('celebrate');
@@ -10,7 +9,8 @@ const { computeInvoice } = require('./compute');
 const { nextInvoiceNumber } = require('./numbering');
 const { buildCiiXml } = require('./cii');
 const { buildFacturXPdf } = require('./pdf');
-const { requireApiKey } = require('./auth');
+const { createRequireAuth } = require('../accounts/middleware');
+const { ownedBy } = require('./scope');
 const { labelOf } = require('../einvoicing/lifecycle');
 const { addInvoiceActions } = require('../einvoicing/routes');
 
@@ -41,20 +41,37 @@ const idParam = celebrate({
   params: Joi.object({ id: Joi.number().integer().min(1).required() }),
 });
 
+// Une entreprise ne peut émettre de factures qu'en son propre nom
+function sellerIsOrganization(req, res, next) {
+  if (req.body.seller.siren !== req.organization.siren) {
+    return res.status(403).json({
+      ok: false,
+      error: `Le vendeur doit être votre entreprise (SIREN ${req.organization.siren})`,
+    });
+  }
+  next();
+}
+
 function createInvoicingRouter({ getPool }) {
   const router = express.Router();
-  router.use(requireApiKey);
+  router.use(createRequireAuth({ getPool }));
 
   // Calcul sans enregistrement (aperçu pour l'interface ou l'assistant IA)
-  router.post('/preview', celebrate({ body: invoiceDraft }), (req, res) => {
-    const computed = computeInvoice(req.body.lines);
-    res.json({ ok: true, invoice: { ...req.body, ...computed } });
-  });
+  router.post(
+    '/preview',
+    celebrate({ body: invoiceDraft }),
+    sellerIsOrganization,
+    (req, res) => {
+      const computed = computeInvoice(req.body.lines);
+      res.json({ ok: true, invoice: { ...req.body, ...computed } });
+    },
+  );
 
   // Création d'une facture brouillon
   router.post(
     '/',
     celebrate({ body: invoiceDraft }),
+    sellerIsOrganization,
     async (req, res, next) => {
       try {
         const computed = computeInvoice(req.body.lines);
@@ -97,10 +114,17 @@ function createInvoicingRouter({ getPool }) {
         const { limit, offset, status, direction } = req.query;
         const r = await getPool().query(
           `select * from invoices
-           where ($3::text is null or status = $3)
+           where ${ownedBy(5)}
+             and ($3::text is null or status = $3)
              and ($4::text is null or direction = $4)
            order by created_at desc limit $1 offset $2`,
-          [limit, offset, status || null, direction || null],
+          [
+            limit,
+            offset,
+            status || null,
+            direction || null,
+            req.organization.siren,
+          ],
         );
         res.json({ ok: true, items: r.rows.map(toInvoice), limit, offset });
       } catch (err) {
@@ -111,9 +135,10 @@ function createInvoicingRouter({ getPool }) {
 
   router.get('/:id', idParam, async (req, res, next) => {
     try {
-      const r = await getPool().query('select * from invoices where id = $1', [
-        req.params.id,
-      ]);
+      const r = await getPool().query(
+        `select * from invoices where id = $1 and ${ownedBy(2)}`,
+        [req.params.id, req.organization.siren],
+      );
       if (!r.rows[0])
         return res
           .status(404)
@@ -130,8 +155,8 @@ function createInvoicingRouter({ getPool }) {
     try {
       await client.query('begin');
       const found = await client.query(
-        'select * from invoices where id = $1 for update',
-        [req.params.id],
+        `select * from invoices where id = $1 and ${ownedBy(2)} for update`,
+        [req.params.id, req.organization.siren],
       );
       const row = found.rows[0];
       if (!row) {
@@ -165,9 +190,10 @@ function createInvoicingRouter({ getPool }) {
 
   // Téléchargement d'une facture émise : Factur-X (PDF/A-3 + XML) ou XML CII seul
   async function loadIssued(req, res) {
-    const r = await getPool().query('select * from invoices where id = $1', [
-      req.params.id,
-    ]);
+    const r = await getPool().query(
+      `select * from invoices where id = $1 and ${ownedBy(2)}`,
+      [req.params.id, req.organization.siren],
+    );
     const row = r.rows[0];
     if (!row) {
       res.status(404).json({ ok: false, error: 'Facture introuvable' });

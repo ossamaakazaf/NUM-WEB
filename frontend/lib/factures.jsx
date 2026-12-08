@@ -1,5 +1,7 @@
 // Outils partagés par les pages de facturation (côté navigateur).
 
+import { versConnexion } from "./compte";
+
 export async function api(path, { method = "GET", body } = {}) {
   const res = await fetch(`/api/factures/${path}`, {
     method,
@@ -8,6 +10,10 @@ export async function api(path, { method = "GET", body } = {}) {
     cache: "no-store",
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    versConnexion();
+    throw new Error("Session expirée : reconnexion…");
+  }
   if (!res.ok) {
     const details = data?.validation?.body?.message;
     throw new Error(details || data?.error || data?.message || `Erreur ${res.status}`);
@@ -52,17 +58,6 @@ export function Badge({ f }) {
   const e = etat(f);
   return <span className={`nw-badge ${e.couleur ? `nw-badge-${e.couleur}` : ""}`}>{e.texte}</span>;
 }
-
-// Vendeur mémorisé dans le navigateur pour ne pas le ressaisir
-const CLE_VENDEUR = "numeweb.vendeur";
-export const chargerVendeur = () => {
-  try {
-    return JSON.parse(localStorage.getItem(CLE_VENDEUR)) || null;
-  } catch {
-    return null;
-  }
-};
-export const sauverVendeur = (v) => localStorage.setItem(CLE_VENDEUR, JSON.stringify(v));
 
 // Brouillon proposé par l'assistant Finance (transmis via sessionStorage)
 export const CLE_BROUILLON = "numeweb.brouillon";

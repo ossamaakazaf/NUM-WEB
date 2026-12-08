@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
-import { api, euros, CATEGORIES, TAUX_TVA, chargerVendeur, sauverVendeur, CLE_BROUILLON } from "../../../lib/factures";
+import { api, euros, CATEGORIES, TAUX_TVA, CLE_BROUILLON } from "../../../lib/factures";
+import { useSession, appelCompte, rafraichirSession } from "../../../lib/compte";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const dansJours = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -29,7 +30,7 @@ function Champ({ label, children }) {
   );
 }
 
-function Partie({ titre, valeur, onChange, vendeur }) {
+function Partie({ titre, valeur, onChange, vendeur, sirenFixe }) {
   const set = (k, v) => onChange({ ...valeur, [k]: v });
   const setA = (k, v) => onChange({ ...valeur, address: { ...valeur.address, [k]: v } });
   return (
@@ -41,7 +42,15 @@ function Partie({ titre, valeur, onChange, vendeur }) {
         </Champ>
         <div className="nw-grid2">
           <Champ label="SIREN *">
-            <input className="nw-input" value={valeur.siren} onChange={(e) => set("siren", e.target.value)} placeholder="9 chiffres" required />
+            <input
+              className="nw-input"
+              value={valeur.siren}
+              onChange={(e) => set("siren", e.target.value)}
+              placeholder="9 chiffres"
+              readOnly={sirenFixe}
+              title={sirenFixe ? "SIREN de votre compte" : undefined}
+              required
+            />
           </Champ>
           <Champ label="N° TVA intracommunautaire">
             <input className="nw-input" value={valeur.vatNumber || ""} onChange={(e) => set("vatNumber", e.target.value)} placeholder="Calculé si vide" />
@@ -96,16 +105,30 @@ export default function NouvelleFacturePage() {
   const [notes, setNotes] = useState("");
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [memoriser, setMemoriser] = useState(true);
 
-  // Vendeur mémorisé et brouillon de l'assistant : lisibles seulement après le montage
+  // Vendeur : la fiche de l'entreprise du compte, reprise dès que la session est chargée
+  const session = useSession();
+  const [fichePrise, setFichePrise] = useState(false);
+  if (session && !fichePrise) {
+    setFichePrise(true);
+    const v = session.organization.seller;
+    setVendeur((old) => ({
+      ...old,
+      ...Object.fromEntries(Object.entries(v).filter(([, x]) => x != null)),
+      address: { ...adresseVide, ...(v.address || {}) },
+    }));
+  }
+  const administrateur = session?.user?.role === "owner";
+
+  // Brouillon de l'assistant : lisible seulement après le montage
   useEffect(() => {
-    const v = chargerVendeur();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (v) setVendeur((old) => ({ ...old, ...v }));
     try {
       const b = JSON.parse(sessionStorage.getItem(CLE_BROUILLON) || "null");
       if (b) {
         sessionStorage.removeItem(CLE_BROUILLON);
+        // sessionStorage n'est lisible qu'après le montage
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (b.buyer) setClient({ ...partieVide, ...b.buyer, address: { ...adresseVide, ...(b.buyer.address || {}) } });
         if (b.lines?.length) setLignes(b.lines.map((l) => ({ ...ligneVide(), ...l })));
         if (b.operationCategory) setCategorie(b.operationCategory);
@@ -138,7 +161,11 @@ export default function NouvelleFacturePage() {
     setEnvoi(true);
     try {
       const v = nettoyer(vendeur);
-      sauverVendeur(v);
+      if (administrateur && memoriser) {
+        const { siren: _s, ...fiche } = v;
+        await appelCompte("/api/compte/organization", { method: "PUT", body: fiche });
+        rafraichirSession();
+      }
       const corps = {
         seller: v,
         buyer: nettoyer(client),
@@ -186,7 +213,15 @@ export default function NouvelleFacturePage() {
           style={{ gap: 14 }}
         >
           <div className="nw-grid2">
-            <Partie titre="Votre entreprise" valeur={vendeur} onChange={setVendeur} vendeur />
+            <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
+              <Partie titre="Votre entreprise" valeur={vendeur} onChange={setVendeur} vendeur sirenFixe />
+              {administrateur && (
+                <label className="nw-muted" style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}>
+                  <input type="checkbox" checked={memoriser} onChange={(e) => setMemoriser(e.target.checked)} />
+                  Enregistrer ces informations dans la fiche de l’entreprise
+                </label>
+              )}
+            </div>
             <Partie titre="Client" valeur={client} onChange={setClient} />
           </div>
 

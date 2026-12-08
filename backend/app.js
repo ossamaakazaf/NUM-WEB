@@ -9,12 +9,14 @@ const rateLimit = require('express-rate-limit');
 const { celebrate, Joi, errors: celebrateErrors } = require('celebrate');
 const compression = require('compression');
 const { createInvoicingRouter } = require('./invoicing/routes');
+const { createAccountsRouter } = require('./accounts/routes');
+const { clientIp } = require('./accounts/client-ip');
 const {
   createPlatformRouter,
   createEReportingRouter,
 } = require('./einvoicing/routes');
 
-function createApp({ getPool }) {
+function createApp({ getPool, mailer }) {
   const app = express();
 
   app.set('trust proxy', 1); // Render est derrière un proxy
@@ -44,6 +46,7 @@ function createApp({ getPool }) {
       max: 120,
       standardHeaders: true,
       legacyHeaders: false,
+      keyGenerator: clientIp,
     }),
   );
 
@@ -89,28 +92,8 @@ function createApp({ getPool }) {
     },
   );
 
-  // ===== Listing paginé
-  app.get(
-    '/api/v1/subscribers',
-    celebrate({
-      query: Joi.object({
-        limit: Joi.number().integer().min(1).max(100).default(20),
-        offset: Joi.number().integer().min(0).default(0),
-      }),
-    }),
-    async (req, res, next) => {
-      try {
-        const { limit, offset } = req.query;
-        const r = await getPool().query(
-          'select id, email, created_at from subscribers order by created_at desc limit $1 offset $2',
-          [limit, offset],
-        );
-        res.json({ ok: true, items: r.rows, limit, offset });
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
+  // Pas de route de listing des abonnés : leurs e-mails sont des données
+  // personnelles et l'API est publique. Consulter la table dans Supabase.
 
   // ===== Compte total
   app.get('/api/v1/subscribers/count', async (_req, res, next) => {
@@ -134,6 +117,9 @@ function createApp({ getPool }) {
       res.status(500).json({ ok: false, error: err.message });
     }
   });
+
+  // ===== Comptes utilisateurs
+  app.use('/api/v1/auth', createAccountsRouter({ getPool, mailer }));
 
   // ===== Facturation
   app.use('/api/v1/invoices', createInvoicingRouter({ getPool }));

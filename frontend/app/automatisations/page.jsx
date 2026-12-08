@@ -1,6 +1,7 @@
 "use client";
 
 import { Container, Kicker, Glass, PrimaryBtnLink, BtnLink } from "../../components/Ui";
+import Image from "next/image";
 
 const OUTILS = {
   gmail: { name: "Gmail", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/gmail.svg", color: "#EA4335" },
@@ -91,7 +92,7 @@ function LogoBadge({ id }) {
       className="nw-outil"
     >
       {id === "numeweb" ? (
-        <img src={outil.logo} alt={outil.name} style={{ width: 30, height: 30, objectFit: "contain" }} />
+        <Image src={outil.logo} alt={outil.name} width={30} height={30} style={{ objectFit: "contain" }} />
       ) : (
         <span
           role="img"

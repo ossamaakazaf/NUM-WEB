@@ -46,6 +46,13 @@ describe('API NUMÉWEB', () => {
     expect(res.body.message).toBe('Email déjà inscrit');
   });
 
+  it('ne publie pas la liste des e-mails abonnés', async () => {
+    const query = vi.fn();
+    const res = await request(makeApp(query)).get('/api/v1/subscribers');
+    expect(res.status).toBe(404);
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('GET /api/v1/subscribers/count renvoie le total', async () => {
     const query = vi.fn().mockResolvedValue({ rows: [{ count: 3 }] });
     const res = await request(makeApp(query)).get('/api/v1/subscribers/count');

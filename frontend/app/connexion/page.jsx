@@ -1,12 +1,16 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Container, Kicker, Glass } from "../../components/Ui";
+import { appelCompte, suiteSure } from "../../lib/compte";
 
 function Formulaire() {
   const params = useSearchParams();
-  const [code, setCode] = useState("");
+  const suite = suiteSure(params.get("suite"));
+  const [email, setEmail] = useState("");
+  const [motDePasse, setMotDePasse] = useState("");
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
 
@@ -14,36 +18,59 @@ function Formulaire() {
     e.preventDefault();
     setChargement(true);
     setErreur("");
-    const res = await fetch("/api/connexion", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setChargement(false);
-    if (!res.ok) return setErreur(data.error || "Erreur de connexion.");
-    const suite = params.get("suite");
-    // Navigation complète : le cookie d'accès doit être pris en compte par le serveur
-    window.location.assign(suite && suite.startsWith("/") && !suite.startsWith("//") ? suite : "/factures");
+    try {
+      await appelCompte("/api/auth/connexion", { method: "POST", body: { email, password: motDePasse } });
+      // Navigation complète : le cookie de session doit être pris en compte par le serveur
+      window.location.assign(suite);
+    } catch (err) {
+      setErreur(err.message);
+      setChargement(false);
+    }
   }
 
   return (
-    <form onSubmit={valider} className="nw-form" style={{ maxWidth: 420 }}>
-      <label className="nw-label" htmlFor="code">Code d’accès</label>
-      <input
-        id="code"
-        className="nw-input"
-        type="password"
-        autoComplete="current-password"
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        required
-      />
-      {erreur && <div className="nw-erreur">{erreur}</div>}
-      <button className="nw-btn nw-btn-primaire" disabled={chargement}>
-        {chargement ? "Vérification…" : "Entrer"}
-      </button>
-    </form>
+    <>
+      <form onSubmit={valider} className="nw-form">
+        <div>
+          <label className="nw-label" htmlFor="email">E-mail</label>
+          <input
+            id="email"
+            className="nw-input"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <label className="nw-label" htmlFor="mdp">Mot de passe</label>
+          <input
+            id="mdp"
+            className="nw-input"
+            type="password"
+            autoComplete="current-password"
+            value={motDePasse}
+            onChange={(e) => setMotDePasse(e.target.value)}
+            required
+          />
+        </div>
+        {erreur && <div className="nw-erreur">{erreur}</div>}
+        <button className="nw-btn nw-btn-primaire" disabled={chargement}>
+          {chargement ? "Connexion…" : "Se connecter"}
+        </button>
+      </form>
+      <p className="nw-muted" style={{ marginTop: 16, fontSize: 14 }}>
+        Pas encore de compte ?{" "}
+        <Link href={`/inscription?suite=${encodeURIComponent(suite)}`} style={{ color: "#2563eb", fontWeight: 600 }}>
+          Créer le compte de votre entreprise
+        </Link>
+        <br />
+        <Link href="/mot-de-passe-oublie" style={{ color: "#2563eb", fontWeight: 600 }}>
+          Mot de passe oublié ?
+        </Link>
+      </p>
+    </>
   );
 }
 

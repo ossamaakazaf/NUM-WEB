@@ -2240,3 +2240,8 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
   .nw-legende-item { grid-template-columns: 12px 1fr auto; }
   .nw-legende-item .nw-muted { display: none; }
 }
+
+/* Lien du compte dans l'en-tête */
+.nw-compte-lien { display: inline-flex; align-items: center; gap: 8px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nw-compte-initiale { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 999px; background: #eaf2ff; color: #2563eb; font-size: 12px; font-weight: 800; border: 1px solid #dde8fb; }
+@media (max-width: 1040px) { .nw-header-actions .nw-compte-lien { display: none; } }
