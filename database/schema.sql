@@ -157,3 +157,21 @@ create table if not exists password_resets (
 );
 
 create index if not exists password_resets_user_idx on password_resets (user_id);
+
+-- ===== Sécurité Supabase : fermer l'API automatique (PostgREST)
+-- Supabase expose les tables du schéma public via son API REST avec la clé « anon ».
+-- NUMÉWEB n'utilise pas cette API : le backend se connecte directement à PostgreSQL
+-- en tant que propriétaire des tables, et n'est donc pas concerné par RLS.
+-- Activer RLS sans aucune politique interdit tout accès par l'API.
+
+alter table subscribers enable row level security;
+alter table invoices enable row level security;
+alter table invoice_counters enable row level security;
+alter table invoice_events enable row level security;
+alter table ereporting_reports enable row level security;
+alter table ereporting_entries enable row level security;
+alter table organizations enable row level security;
+alter table users enable row level security;
+alter table sessions enable row level security;
+alter table invitations enable row level security;
+alter table password_resets enable row level security;
