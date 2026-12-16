@@ -37,7 +37,7 @@ function Formulaire() {
           registrationCode: f.code || null,
         },
       });
-      window.location.assign(suite === "/factures" ? "/compte?bienvenue=1" : suite);
+      window.location.assign(suite === "/espace" ? "/compte?bienvenue=1" : suite);
     } catch (err) {
       setErreur(err.message);
       setChargement(false);

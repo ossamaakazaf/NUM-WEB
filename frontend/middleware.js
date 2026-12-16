@@ -23,6 +23,7 @@ export function middleware(req) {
 export const config = {
   runtime: "nodejs",
   matcher: [
+    "/espace/:path*",
     "/factures/:path*",
     "/assistant-finance/:path*",
     "/compte/:path*",

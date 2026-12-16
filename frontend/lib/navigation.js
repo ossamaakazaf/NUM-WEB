@@ -25,10 +25,12 @@ export const NAVIGATION = [
 export const ESPACE = {
   label: "Mon espace",
   enfants: [
+    { label: "Tableau de bord", href: "/espace", icone: "📊", desc: "Votre activité et vos collaborateurs IA" },
     { label: "Factures", href: "/factures", icone: "🧾", desc: "Émises, reçues et leurs statuts" },
     { label: "Nouvelle facture", href: "/factures/nouvelle", icone: "✍️", desc: "Créer et transmettre une facture" },
     { label: "E-reporting", href: "/factures/e-reporting", icone: "📤", desc: "Déclarations de la réforme 2026" },
     { label: "Assistant Finance", href: "/assistant-finance", icone: "💬", desc: "Posez vos questions sur vos chiffres" },
-    { label: "Mon compte", href: "/compte", icone: "👤", desc: "Entreprise, équipe et mot de passe" },
+    { label: "Mon compte", href: "/compte", icone: "👤", desc: "Entreprise, logo, équipe et mot de passe" },
+    { label: "Se déconnecter", action: "deconnexion", icone: "🚪", desc: "Fermer votre session" },
   ],
 };

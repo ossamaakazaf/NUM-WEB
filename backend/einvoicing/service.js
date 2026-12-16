@@ -5,6 +5,7 @@ const { parseCii } = require('./parse-cii');
 const { buildFacturXPdf } = require('../invoicing/pdf');
 const { toCents, fromCents } = require('../invoicing/compute');
 const { ownedBy } = require('../invoicing/scope');
+const { loadLogo } = require('../accounts/logos');
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -49,7 +50,8 @@ async function sendInvoice(db, platform, id, siren) {
   if (row.platform_id) throw new HttpError(409, 'Facture déjà envoyée');
 
   const invoice = invoiceFromRow(row);
-  const { pdf, xml } = await buildFacturXPdf(invoice);
+  const logo = await loadLogo(db, invoice.logoHash);
+  const { pdf, xml } = await buildFacturXPdf(invoice, { logo });
   const result = await platform.sendInvoice({ invoice, pdf, xml });
 
   await db.query(

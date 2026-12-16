@@ -45,9 +45,9 @@ export default function HomePage() {
             une plateforme agréée partenaire.
           </p>
           <div className="nw-hero-actions">
-            {/* Visiteur : création du compte ; déjà connecté : ses factures */}
-            <PrimaryBtnLink href={session ? "/factures" : "/inscription"}>
-              {session ? "Mon espace factures →" : "Commencer maintenant →"}
+            {/* Visiteur : création du compte ; déjà connecté : son tableau de bord */}
+            <PrimaryBtnLink href={session ? "/espace" : "/inscription"}>
+              {session ? "Mon espace →" : "Commencer maintenant →"}
             </PrimaryBtnLink>
             <BtnLink href="/services">Découvrir les collaborateurs IA</BtnLink>
           </div>

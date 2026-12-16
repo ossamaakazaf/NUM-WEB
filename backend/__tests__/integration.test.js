@@ -118,6 +118,77 @@ describe.skipIf(!url)(
       expect(events.body.items.map((e) => e.code)).toEqual([200, 201, 212]);
     });
 
+    it('enregistre le logo, l’affiche sur l’aperçu et le fige à l’émission', async () => {
+      // Mise à jour du schéma au démarrage : rejouable sans effet
+      const { applySchemaUpdates } = require('../schema-updates');
+      await applySchemaUpdates(pool);
+
+      const png =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+      const refus = await api('put', '/auth/organization/logo').send({
+        image: 'data:text/plain;base64,aGVsbG8gbGUgbW9uZGU=',
+      });
+      expect(refus.status).toBe(400);
+
+      const up = await api('put', '/auth/organization/logo').send({
+        image: png,
+      });
+      expect(up.status).toBe(200);
+      const hash = up.body.organization.logo;
+      expect(hash).toMatch(/^[0-9a-f]{64}$/);
+      expect((await api('get', '/auth/me')).body.organization.logo).toBe(hash);
+      const img = await api('get', '/auth/organization/logo');
+      expect(img.status).toBe(200);
+      expect(img.headers['content-type']).toContain('image/png');
+
+      // Aperçu avant enregistrement, puis aperçu du brouillon
+      const apercu = await api('post', '/invoices/preview.pdf').send(draft);
+      expect(apercu.status).toBe(200);
+      expect(apercu.headers['content-type']).toContain('application/pdf');
+      const d = await api('post', '/invoices').send(draft);
+      const id = d.body.invoice.id;
+      expect(d.body.invoice.logoHash).toBe(hash);
+      expect((await api('get', `/invoices/${id}/preview.pdf`)).status).toBe(
+        200,
+      );
+
+      // À l'émission, le logo est figé sur la facture ; plus d'aperçu ensuite
+      const emise = await api('post', `/invoices/${id}/issue`);
+      expect(emise.body.invoice.logoHash).toBe(hash);
+      expect((await api('get', `/invoices/${id}/preview.pdf`)).status).toBe(
+        409,
+      );
+
+      // Retirer le logo de l'entreprise ne change pas la facture émise
+      const del = await api('delete', '/auth/organization/logo');
+      expect(del.body.organization.logo).toBeNull();
+      expect((await api('get', '/auth/organization/logo')).status).toBe(404);
+      expect((await api('get', `/invoices/${id}`)).body.invoice.logoHash).toBe(
+        hash,
+      );
+      const pdf = await api('get', `/invoices/${id}/facturx.pdf`);
+      expect(pdf.status).toBe(200);
+    });
+
+    it('résume l’activité pour le tableau de bord', async () => {
+      const r = await api('get', '/invoices/summary');
+      expect(r.status).toBe(200);
+      expect(r.body.parMois).toHaveLength(6);
+      expect(r.body.caAnnee).toBeGreaterThan(0);
+      expect(r.body.aEncaisser.nombre).toBeGreaterThan(0);
+      expect(r.body.recentes.length).toBeLessThanOrEqual(5);
+      // Une autre entreprise ne voit rien de ces chiffres
+      const autre = await register({
+        name: 'Autre',
+        email: 'autre-tdb@exemple.fr',
+        password: 'motdepasse-solide',
+        company: { name: 'Autre SAS', siren: '443061841' },
+      });
+      const vide = await as(autre.body.token)('get', '/invoices/summary');
+      expect(vide.body.caAnnee).toBe(0);
+      expect(vide.body.recentes).toHaveLength(0);
+    });
+
     it('reçoit une facture fournisseur et pose un statut', async () => {
       const { computeInvoice } = require('../invoicing/compute');
       const { buildCiiXml } = require('../invoicing/cii');

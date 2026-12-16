@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAVIGATION, ESPACE } from "../lib/navigation";
-import { useSession } from "../lib/compte";
+import { useSession, deconnecter } from "../lib/compte";
 import Image from "next/image";
 
 function estActif(pathname, href) {
@@ -17,6 +17,31 @@ function Chevron() {
     <svg className="nw-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path d="M5 7.5 10 12.5 15 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+// Entrée d'un sous-menu : un lien, ou une action (déconnexion)
+function ElementMenu({ e, pathname, role }) {
+  const contenu = (
+    <>
+      <span className="nw-menu-icone" aria-hidden="true">{e.icone}</span>
+      <span>
+        <div className="nw-menu-titre">{e.label}</div>
+        <div className="nw-menu-desc">{e.desc}</div>
+      </span>
+    </>
+  );
+  if (e.action === "deconnexion") {
+    return (
+      <button type="button" role={role} className="nw-menu-lien nw-menu-action" onClick={deconnecter}>
+        {contenu}
+      </button>
+    );
+  }
+  return (
+    <Link href={e.href} role={role} className={`nw-menu-lien${pathname === e.href ? " actif" : ""}`}>
+      {contenu}
+    </Link>
   );
 }
 
@@ -94,7 +119,7 @@ export default function Header() {
               >
                 <button
                   type="button"
-                  className={`nw-nav-lien${item.enfants.some((e) => estActif(pathname, e.href)) ? " actif" : ""}`}
+                  className={`nw-nav-lien${item.enfants.some((e) => e.href && estActif(pathname, e.href)) ? " actif" : ""}`}
                   aria-expanded={ouvert === item.label}
                   onClick={() => setOuvert(ouvert === item.label ? null : item.label)}
                 >
@@ -103,18 +128,7 @@ export default function Header() {
                 </button>
                 <div className="nw-menu" role="menu">
                   {item.enfants.map((e) => (
-                    <Link
-                      key={e.href}
-                      href={e.href}
-                      role="menuitem"
-                      className={`nw-menu-lien${pathname === e.href ? " actif" : ""}`}
-                    >
-                      <span className="nw-menu-icone" aria-hidden="true">{e.icone}</span>
-                      <span>
-                        <div className="nw-menu-titre">{e.label}</div>
-                        <div className="nw-menu-desc">{e.desc}</div>
-                      </span>
-                    </Link>
+                    <ElementMenu key={e.label} e={e} pathname={pathname} role="menuitem" />
                   ))}
                 </div>
               </div>
@@ -165,13 +179,7 @@ export default function Header() {
               <div key={item.label}>
                 <div className="nw-mobile-groupe">{item.label}</div>
                 {item.enfants.map((e) => (
-                  <Link key={e.href} href={e.href} className={`nw-menu-lien${pathname === e.href ? " actif" : ""}`}>
-                    <span className="nw-menu-icone" aria-hidden="true">{e.icone}</span>
-                    <span>
-                      <div className="nw-menu-titre">{e.label}</div>
-                      <div className="nw-menu-desc">{e.desc}</div>
-                    </span>
-                  </Link>
+                  <ElementMenu key={e.label} e={e} pathname={pathname} />
                 ))}
               </div>
             ) : (

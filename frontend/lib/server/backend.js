@@ -56,7 +56,7 @@ export async function relay(req, path) {
       body: ["GET", "HEAD", "DELETE"].includes(req.method) ? undefined : await req.text(),
     });
     const headers = new Headers();
-    for (const h of ["content-type", "content-disposition"]) {
+    for (const h of ["content-type", "content-disposition", "cache-control"]) {
       const v = res.headers.get(h);
       if (v) headers.set(h, v);
     }

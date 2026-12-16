@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
 import { api, euros, dateFr, Badge, CATEGORIES } from "../../../lib/factures";
+import Apercu from "../../../components/factures/Apercu";
 
 const STATUTS_ACHETEUR = [
   { code: 204, label: "Prise en charge" },
@@ -19,6 +20,8 @@ export default function FacturePage({ params }) {
   const [erreur, setErreur] = useState("");
   const [message, setMessage] = useState("");
   const [occupe, setOccupe] = useState(false);
+  const [apercu, setApercu] = useState(false);
+  const fermerApercu = useCallback(() => setApercu(false), []);
 
   const charger = useCallback(async () => {
     try {
@@ -92,8 +95,18 @@ export default function FacturePage({ params }) {
         <div className="nw-actions" style={{ marginBottom: 14 }}>
           <BtnLink href="/factures">← Factures</BtnLink>
           {f.status === "draft" && (
+            <button className="nw-btn" disabled={occupe} onClick={() => setApercu(true)}>
+              👁 Aperçu
+            </button>
+          )}
+          {f.status === "draft" && (
             <button className="nw-btn nw-btn-primaire" disabled={occupe} onClick={() => action("issue", null, "Facture émise : son numéro est définitif.")}>
               Émettre la facture
+            </button>
+          )}
+          {!recue && f.status === "issued" && !f.platformId && (
+            <button className="nw-btn" disabled={occupe} onClick={() => setApercu(true)}>
+              👁 Voir avant l’envoi
             </button>
           )}
           {!recue && f.status === "issued" && !f.platformId && (
@@ -207,6 +220,45 @@ export default function FacturePage({ params }) {
             </table>
           )}
         </Glass>
+        {apercu && (
+          <Apercu
+            url={f.status === "draft" ? `/api/factures/invoices/${id}/preview.pdf` : `/api/factures/invoices/${id}/facturx.pdf`}
+            titre={f.status === "draft" ? "Aperçu du brouillon" : `Facture ${f.number}`}
+            onClose={fermerApercu}
+            actions={
+              <>
+                <button type="button" className="nw-btn" onClick={fermerApercu}>
+                  Fermer
+                </button>
+                {f.status === "draft" ? (
+                  <button
+                    type="button"
+                    className="nw-btn nw-btn-primaire"
+                    disabled={occupe}
+                    onClick={() => {
+                      fermerApercu();
+                      action("issue", null, "Facture émise : son numéro est définitif.");
+                    }}
+                  >
+                    Émettre la facture
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="nw-btn nw-btn-primaire"
+                    disabled={occupe}
+                    onClick={() => {
+                      fermerApercu();
+                      action("send", null, "Facture déposée sur la plateforme agréée.");
+                    }}
+                  >
+                    Envoyer via la plateforme agréée
+                  </button>
+                )}
+              </>
+            }
+          />
+        )}
       </Container>
     </main>
   );

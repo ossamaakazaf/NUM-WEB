@@ -175,3 +175,15 @@ alter table users enable row level security;
 alter table sessions enable row level security;
 alter table invitations enable row level security;
 alter table password_resets enable row level security;
+
+-- ===== Logos des entreprises
+-- Chaque logo est rangé sous l'empreinte SHA-256 de son contenu : une facture
+-- garde ainsi le logo qu'elle avait à son émission, même si l'entreprise le change.
+create table if not exists logos (
+  hash char(64) primary key,
+  mime text not null check (mime in ('image/png', 'image/jpeg')),
+  content bytea not null,
+  created_at timestamptz not null default now()
+);
+alter table organizations add column if not exists logo_hash char(64) references logos(hash);
+alter table logos enable row level security;

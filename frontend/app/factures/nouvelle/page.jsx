@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
 import { api, euros, CATEGORIES, TAUX_TVA, CLE_BROUILLON } from "../../../lib/factures";
-import { useSession, appelCompte, rafraichirSession } from "../../../lib/compte";
+import { useSession, appelCompte, rafraichirSession, versConnexion } from "../../../lib/compte";
+import Apercu from "../../../components/factures/Apercu";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const dansJours = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -106,6 +107,7 @@ export default function NouvelleFacturePage() {
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [memoriser, setMemoriser] = useState(true);
+  const [apercu, setApercu] = useState(null); // adresse blob: du PDF d'aperçu
 
   // Vendeur : la fiche de l'entreprise du compte, reprise dès que la session est chargée
   const session = useSession();
@@ -156,36 +158,70 @@ export default function NouvelleFacturePage() {
   const aTauxZero = lignes.some((l) => Number(l.vatRate) === 0);
   const setLigne = (i, k, v) => setLignes((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
 
+  // Facture telle qu'elle sera envoyée au serveur
+  function corpsFacture() {
+    return {
+      seller: nettoyer(vendeur),
+      buyer: nettoyer(client),
+      deliveryAddress: livraisonDifferente ? { ...livraison, line2: livraison.line2 || null } : null,
+      operationCategory: categorie,
+      vatOnDebits: tvaDebits,
+      issueDate: dateEmission,
+      deliveryDate: dateLivraison || null,
+      dueDate: echeance,
+      lines: lignes.map((l) => ({
+        description: l.description,
+        quantity: Number(l.quantity),
+        unitPrice: Number(l.unitPrice),
+        discount: Number(l.discount || 0),
+        vatRate: Number(l.vatRate),
+      })),
+      vatExemptionReason: aTauxZero ? motifExoneration || null : null,
+      paymentTerms: { latePenaltyRate: Number(penalites), fixedRecoveryFee: 40 },
+      notes: notes || null,
+    };
+  }
+
+  const fermerApercu = useCallback(() => {
+    setApercu((url) => {
+      if (url) URL.revokeObjectURL(url);
+      return null;
+    });
+  }, []);
+
+  // Aperçu : le PDF de la facture, avec le logo, sans rien enregistrer
+  async function voirApercu() {
+    setErreur("");
+    setEnvoi(true);
+    try {
+      const res = await fetch("/api/factures/invoices/preview.pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corpsFacture()),
+      });
+      if (res.status === 401) return versConnexion();
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.validation?.body?.message || data?.error || `Erreur ${res.status}`);
+      }
+      setApercu(URL.createObjectURL(await res.blob()));
+    } catch (e) {
+      setErreur(e.message);
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
   async function enregistrer(emettre) {
     setErreur("");
     setEnvoi(true);
     try {
-      const v = nettoyer(vendeur);
+      const corps = corpsFacture();
       if (administrateur && memoriser) {
-        const { siren: _s, ...fiche } = v;
+        const { siren: _s, ...fiche } = corps.seller;
         await appelCompte("/api/compte/organization", { method: "PUT", body: fiche });
         rafraichirSession();
       }
-      const corps = {
-        seller: v,
-        buyer: nettoyer(client),
-        deliveryAddress: livraisonDifferente ? { ...livraison, line2: livraison.line2 || null } : null,
-        operationCategory: categorie,
-        vatOnDebits: tvaDebits,
-        issueDate: dateEmission,
-        deliveryDate: dateLivraison || null,
-        dueDate: echeance,
-        lines: lignes.map((l) => ({
-          description: l.description,
-          quantity: Number(l.quantity),
-          unitPrice: Number(l.unitPrice),
-          discount: Number(l.discount || 0),
-          vatRate: Number(l.vatRate),
-        })),
-        vatExemptionReason: aTauxZero ? motifExoneration || null : null,
-        paymentTerms: { latePenaltyRate: Number(penalites), fixedRecoveryFee: 40 },
-        notes: notes || null,
-      };
       const { invoice } = await api("invoices", { method: "POST", body: corps });
       if (emettre) await api(`invoices/${invoice.id}/issue`, { method: "POST" });
       router.push(`/factures/${invoice.id}`);
@@ -331,9 +367,19 @@ export default function NouvelleFacturePage() {
 
           {erreur && <div className="nw-erreur">{erreur}</div>}
           <div className="nw-actions">
-            <button className="nw-btn" type="submit" disabled={envoi}>Enregistrer le brouillon</button>
             <button
               className="nw-btn nw-btn-primaire"
+              type="button"
+              disabled={envoi}
+              onClick={(e) => {
+                if (e.currentTarget.form.reportValidity()) voirApercu();
+              }}
+            >
+              👁 Aperçu de la facture
+            </button>
+            <button className="nw-btn" type="submit" disabled={envoi}>Enregistrer le brouillon</button>
+            <button
+              className="nw-btn"
               type="button"
               disabled={envoi}
               onClick={(e) => {
@@ -344,7 +390,46 @@ export default function NouvelleFacturePage() {
               Créer et émettre la facture
             </button>
           </div>
+          <p className="nw-muted" style={{ margin: 0, fontSize: 13 }}>
+            L’aperçu montre la facture exactement comme votre client la recevra, avec le logo de votre fiche entreprise.
+            Rien n’est enregistré tant que vous ne validez pas.
+          </p>
         </form>
+        {apercu && (
+          <Apercu
+            url={apercu}
+            onClose={fermerApercu}
+            actions={
+              <>
+                <button type="button" className="nw-btn" onClick={fermerApercu}>
+                  ← Modifier
+                </button>
+                <button
+                  type="button"
+                  className="nw-btn"
+                  disabled={envoi}
+                  onClick={() => {
+                    fermerApercu();
+                    enregistrer(false);
+                  }}
+                >
+                  Enregistrer le brouillon
+                </button>
+                <button
+                  type="button"
+                  className="nw-btn nw-btn-primaire"
+                  disabled={envoi}
+                  onClick={() => {
+                    fermerApercu();
+                    enregistrer(true);
+                  }}
+                >
+                  Valider et émettre la facture
+                </button>
+              </>
+            }
+          />
+        )}
       </Container>
     </main>
   );

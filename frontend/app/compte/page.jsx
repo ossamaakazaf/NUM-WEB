@@ -104,6 +104,98 @@ function MotDePasse() {
 }
 
 // Fiche de l'entreprise : reprise comme vendeur sur les factures
+// Prépare l'image pour la facture : PNG ou JPEG de 500 Ko au plus.
+// Une image trop grande ou dans un autre format (SVG, WebP…) est redessinée en PNG.
+const LOGO_MAX = 500 * 1024;
+
+function lireFichier(fichier) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error("Fichier illisible"));
+    r.readAsDataURL(fichier);
+  });
+}
+
+async function preparerLogo(fichier) {
+  const dataUrl = await lireFichier(fichier);
+  const img = await new Promise((resolve, reject) => {
+    const i = new window.Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("Cette image est illisible : choisissez un fichier PNG ou JPEG."));
+    i.src = dataUrl;
+  });
+  const formatOk = ["image/png", "image/jpeg"].includes(fichier.type);
+  if (formatOk && fichier.size <= LOGO_MAX && img.width <= 1200 && img.height <= 1200) return dataUrl;
+  const echelle = Math.min(1, 1200 / img.width, 1200 / img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.width * echelle));
+  canvas.height = Math.max(1, Math.round(img.height * echelle));
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  let sortie = canvas.toDataURL("image/png");
+  if (sortie.length * 0.75 > LOGO_MAX) sortie = canvas.toDataURL("image/jpeg", 0.88);
+  if (sortie.length * 0.75 > LOGO_MAX) throw new Error("Ce logo est trop lourd : choisissez une image plus petite.");
+  return sortie;
+}
+
+function Logo({ organization, modifiable }) {
+  const [executer, retour] = useRetour();
+  const [envoi, setEnvoi] = useState(false);
+
+  async function choisir(e) {
+    const fichier = e.target.files?.[0];
+    e.target.value = "";
+    if (!fichier) return;
+    setEnvoi(true);
+    await executer(async () => {
+      const image = await preparerLogo(fichier);
+      await appelCompte("/api/compte/organization/logo", { method: "PUT", body: { image } });
+      await rafraichirSession();
+    }, "Logo enregistré : il apparaîtra sur vos prochaines factures.");
+    setEnvoi(false);
+  }
+
+  function retirer() {
+    executer(async () => {
+      await appelCompte("/api/compte/organization/logo", { method: "DELETE" });
+      await rafraichirSession();
+    }, "Logo retiré. Les factures déjà émises gardent leur logo.");
+  }
+
+  return (
+    <div className="nw-logo-bloc">
+      <div className="nw-logo-apercu">
+        {organization.logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/api/compte/organization/logo?v=${organization.logo}`} alt={`Logo de ${organization.name}`} />
+        ) : (
+          <span>Aucun logo</span>
+        )}
+      </div>
+      <div style={{ display: "grid", gap: 8 }}>
+        <div style={{ fontWeight: 700 }}>Logo de l’entreprise</div>
+        <div className="nw-muted" style={{ fontSize: 13.5 }}>
+          Il s’affiche en haut de vos factures. PNG ou JPEG, de préférence sur fond transparent ou blanc.
+        </div>
+        {modifiable && (
+          <div className="nw-actions">
+            <label className={`nw-btn nw-btn-primaire${envoi ? " desactive" : ""}`}>
+              {envoi ? "Envoi…" : organization.logo ? "Changer le logo" : "Importer un logo"}
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={choisir} disabled={envoi} hidden />
+            </label>
+            {organization.logo && (
+              <button type="button" className="nw-btn" onClick={retirer} disabled={envoi}>
+                Retirer
+              </button>
+            )}
+          </div>
+        )}
+        {retour}
+      </div>
+    </div>
+  );
+}
+
 function FicheEntreprise({ organization, modifiable }) {
   const p = organization.profile || {};
   const [f, setF] = useState({
@@ -151,6 +243,7 @@ function FicheEntreprise({ organization, modifiable }) {
         Ces informations sont reprises automatiquement sur vos factures (mentions obligatoires).
         {ro && " Seul l’administrateur du compte peut les modifier."}
       </p>
+      <Logo organization={organization} modifiable={modifiable} />
       <form className="nw-form" onSubmit={enregistrer}>
         <div className="nw-grid2">
           <Champ label="Raison sociale *">

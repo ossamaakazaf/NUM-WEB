@@ -32,7 +32,7 @@ function Formulaire() {
         method: "POST",
         body: { token: jeton, name: nom, password: motDePasse },
       });
-      window.location.assign("/factures");
+      window.location.assign("/espace");
     } catch (err) {
       setErreur(err.message);
       setChargement(false);
