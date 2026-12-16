@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { NAVIGATION } from "../lib/navigation";
+import { NAVIGATION, ESPACE } from "../lib/navigation";
 import { useSession } from "../lib/compte";
 import Image from "next/image";
 
@@ -23,6 +23,7 @@ function Chevron() {
 export default function Header() {
   const pathname = usePathname() || "/";
   const session = useSession();
+  const menu = session ? [...NAVIGATION, ESPACE] : NAVIGATION;
   const [ouvert, setOuvert] = useState(null); // menu déroulant ouvert (bureau)
   const [mobile, setMobile] = useState(false);
   const [defile, setDefile] = useState(false);
@@ -83,7 +84,7 @@ export default function Header() {
         </Link>
 
         <nav className="nw-nav" ref={navRef} aria-label="Navigation principale">
-          {NAVIGATION.map((item) =>
+          {menu.map((item) =>
             item.enfants ? (
               <div
                 key={item.label}
@@ -159,7 +160,7 @@ export default function Header() {
 
       <div className={`nw-mobile${mobile ? " ouvert" : ""}`}>
         <div className="nw-mobile-inner">
-          {NAVIGATION.map((item) =>
+          {menu.map((item) =>
             item.enfants ? (
               <div key={item.label}>
                 <div className="nw-mobile-groupe">{item.label}</div>
@@ -178,11 +179,6 @@ export default function Header() {
                 {item.label}
               </Link>
             )
-          )}
-          {session && (
-            <Link href="/compte" className={`nw-nav-lien${estActif(pathname, "/compte") ? " actif" : ""}`}>
-              Mon compte ({session.user.name})
-            </Link>
           )}
         </div>
       </div>

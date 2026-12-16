@@ -14,6 +14,7 @@ export default function HomePage() {
   const [activeSlug, setActiveSlug] = useState(SERVICES[0]?.slug || "marketing");
   const active = SERVICES.find((s) => s.slug === activeSlug) || SERVICES[0];
   const panelRef = useRef(null);
+  const nbCollaborateurs = SERVICES.reduce((n, s) => n + s.people.length, 0);
 
   function selectService(slug) {
     setActiveSlug(slug);
@@ -28,31 +29,32 @@ export default function HomePage() {
       <section className="nw-hero">
         <div className="nw-hero-grille" aria-hidden="true" />
         <div className="nw-hero-contenu">
-          <Link href="/factures" className="nw-annonce">
-            <span className="nw-annonce-tag">Nouveau</span>
-            Facturation électronique 2026 : vos factures conformes en quelques clics
+          <Link href="/facturation-electronique" className="nw-annonce">
+            <span className="nw-annonce-tag">Réforme 2026</span>
+            La facturation électronique est intégrée à NUMÉWEB
             <span className="nw-fleche" aria-hidden="true">→</span>
           </Link>
           <h1>
-            Votre entreprise pilotée par
+            Votre équipe de
             <br />
-            <span className="nw-glow">une équipe IA</span>
+            <span className="nw-glow">collaborateurs IA</span>
           </h1>
           <p className="nw-hero-texte">
-            NUMÉWEB réunit vos factures, vos chiffres et vos outils dans une seule interface, avec des collaborateurs IA
-            spécialisés qui automatisent le travail répétitif.
+            NUMÉWEB est la plateforme d’assistants IA spécialisés de votre entreprise : communication, marketing, ventes,
+            relation client, création de site web… et la facturation électronique conforme à la réforme 2026, transmise via
+            une plateforme agréée partenaire.
           </p>
           <div className="nw-hero-actions">
             {/* Visiteur : création du compte ; déjà connecté : ses factures */}
             <PrimaryBtnLink href={session ? "/factures" : "/inscription"}>
               {session ? "Mon espace factures →" : "Commencer maintenant →"}
             </PrimaryBtnLink>
-            <BtnLink href="/interface">Voir l’interface</BtnLink>
+            <BtnLink href="/services">Découvrir les collaborateurs IA</BtnLink>
           </div>
           <div className="nw-hero-points">
-            <span>✓ Conforme réforme 2026</span>
+            <span>✓ {nbCollaborateurs} collaborateurs IA</span>
+            <span>✓ Facturation électronique intégrée</span>
             <span>✓ Sans compétence technique</span>
-            <span>✓ Données protégées</span>
           </div>
         </div>
         <HeroMockup />
@@ -71,8 +73,8 @@ export default function HomePage() {
       <Container>
         <TitreSection
           kicker="Collaborateurs IA"
-          titre="Une équipe IA pour chaque service"
-          texte="Choisissez un pôle pour découvrir ses collaborateurs et ce qu’ils font pour vous."
+          titre="Un pôle de collaborateurs IA pour chaque métier"
+          texte="Communication, marketing, ventes, facturation électronique, relation client… Choisissez un pôle pour découvrir ses assistants et ce qu’ils font pour vous."
         />
 
         <div
@@ -370,7 +372,7 @@ export default function HomePage() {
 
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
                 <PrimaryBtnLink href={`/services/${active?.slug}`}>Voir le service →</PrimaryBtnLink>
-                <BtnLink href={`/automatisations?service=${active?.slug}`}>Automatisations liées →</BtnLink>
+                {active?.outil && <BtnLink href={active.outil.href}>{active.outil.label} →</BtnLink>}
                 <BtnLink href="/services">Tous les services →</BtnLink>
               </div>
 

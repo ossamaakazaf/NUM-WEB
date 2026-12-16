@@ -46,6 +46,13 @@ export default function InterfacePage() {
       action: "Optimisation des campagnes et suivi de la performance",
     },
     {
+      nom: "Communication & Marque",
+      responsable: "Elena",
+      statut: "Actif",
+      kpi: "18 publications ce mois",
+      action: "Contenus, image de marque et mise à jour du site web",
+    },
+    {
       nom: "Commercial & Ventes",
       responsable: "Marc",
       statut: "Actif",
@@ -67,11 +74,18 @@ export default function InterfacePage() {
       action: "Suivi des demandes et amélioration de la qualité de service",
     },
     {
+      nom: "Facturation électronique (RFE)",
+      responsable: "Camille",
+      statut: "Surveillance",
+      kpi: "7 factures à relancer",
+      action: "Factures Factur-X transmises via la plateforme agréée, statuts et e-reporting",
+    },
+    {
       nom: "Finances & Administration",
       responsable: "Lucas",
-      statut: "Surveillance",
-      kpi: "7 factures en attente",
-      action: "Suivi des abonnements, facturation et visibilité financière",
+      statut: "Actif",
+      kpi: "Trésorerie à jour",
+      action: "Suivi du chiffre d’affaires, des encaissements et de la trésorerie",
     },
     {
       nom: "Qualité & Audit Interne",
@@ -139,7 +153,7 @@ export default function InterfacePage() {
     <main>
       <Container>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <Kicker>Interface NUMÉWEB</Kicker>
+          <Kicker>Tableau de bord</Kicker>
           <h1
             style={{
               fontSize: "clamp(34px, 6vw, 52px)",
@@ -149,7 +163,7 @@ export default function InterfacePage() {
               color: "#0f172a",
             }}
           >
-            Pilotez toute votre activité depuis <span className="nw-accent">NUMÉWEB</span>
+            Le tableau de bord de vos <span className="nw-accent">collaborateurs IA</span>
           </h1>
 
           <p
@@ -161,13 +175,13 @@ export default function InterfacePage() {
               fontSize: 16,
             }}
           >
-            Connectez vos outils, centralisez vos données, suivez vos indicateurs clés et laissez
-            vos collaborateurs IA assister le pilotage de votre entreprise au quotidien.
+            Chaque pôle de collaborateurs IA remonte son activité au même endroit : communication, ventes, relation
+            client, facturation électronique, finances… Vous voyez ce qui avance et ce qui demande votre attention.
           </p>
 
           <div className="nw-btn-row" style={{ justifyContent: "center", marginTop: 16 }}>
-            <PrimaryBtnLink href="/abonnements">Demander un accès →</PrimaryBtnLink>
-            <BtnLink href="/services/marketing">Voir un service IA →</BtnLink>
+            <PrimaryBtnLink href="/inscription">Créer le compte de mon entreprise →</PrimaryBtnLink>
+            <BtnLink href="/services">Voir les collaborateurs IA →</BtnLink>
           </div>
         </div>
 
