@@ -307,7 +307,7 @@ export default function PageCreationSite() {
 
             <div className="nw-btn-row" style={{ marginTop: 18 }}>
               <PrimaryBtnLink href="/interface">Retour à l’interface →</PrimaryBtnLink>
-              <BtnLink href="/services/creation-marque">Voir le service Création & Marque →</BtnLink>
+              <BtnLink href="/services/communication-marque">Voir le service Communication & Marque →</BtnLink>
             </div>
           </Glass>
 

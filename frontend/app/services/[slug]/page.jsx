@@ -291,8 +291,16 @@ export default function ServiceDetailPage({ params }) {
               </p>
 
               <div className="nw-btn-row" style={{ marginBottom: 24 }}>
-                <PrimaryBtnLink href="/abonnements">Voir les abonnements →</PrimaryBtnLink>
-                <BtnLink href="/automatisations">Voir les automatisations →</BtnLink>
+                {service.outil ? (
+                  <PrimaryBtnLink href={service.outil.href}>{service.outil.label} →</PrimaryBtnLink>
+                ) : (
+                  <PrimaryBtnLink href="/inscription">Commencer avec ce pôle →</PrimaryBtnLink>
+                )}
+                {service.page ? (
+                  <BtnLink href={service.page.href}>{service.page.label} →</BtnLink>
+                ) : (
+                  <BtnLink href="/abonnements">Voir les abonnements →</BtnLink>
+                )}
               </div>
 
               <div

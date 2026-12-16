@@ -6,7 +6,7 @@ export default function ServicesPage() {
     <main>
       <Container>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <Kicker>Services IA</Kicker>
+          <Kicker>Collaborateurs IA</Kicker>
           <h1
             style={{
               fontSize: "clamp(32px, 6vw, 46px)",
@@ -16,7 +16,7 @@ export default function ServicesPage() {
               color: "#0f172a",
             }}
           >
-            Explorez les pôles <span className="nw-accent">NUMÉWEB</span>
+            Vos collaborateurs IA, <span className="nw-accent">pôle par pôle</span>
           </h1>
           <p
             style={{
@@ -26,9 +26,9 @@ export default function ServicesPage() {
               lineHeight: 1.7,
             }}
           >
-            Chaque service NUMÉWEB s’appuie sur des collaborateurs IA spécialisés,
-            organisés pour vous faire gagner du temps, améliorer votre pilotage
-            et fluidifier votre activité.
+            NUMÉWEB réunit {SERVICES.length} pôles et {SERVICES.reduce((n, s) => n + s.people.length, 0)} collaborateurs
+            IA spécialisés : communication, marketing, ventes, facturation électronique, relation client… Chaque pôle
+            travaille pour vous depuis la même plateforme.
           </p>
         </div>
 
@@ -106,7 +106,11 @@ export default function ServicesPage() {
                   <PrimaryBtnLink href={`/services/${service.slug}`}>
                     Découvrir le service →
                   </PrimaryBtnLink>
-                  <BtnLink href="/abonnements">Voir les abonnements →</BtnLink>
+                  {service.outil ? (
+                    <BtnLink href={service.outil.href}>{service.outil.label} →</BtnLink>
+                  ) : (
+                    <BtnLink href="/abonnements">Voir les abonnements →</BtnLink>
+                  )}
                 </div>
               </div>
             </Glass>
@@ -114,7 +118,7 @@ export default function ServicesPage() {
         </div>
 
         <div style={{ textAlign: "center", marginTop: 50, opacity: 0.7, fontSize: 13 }}>
-          NUMÉWEB structure vos services avec des collaborateurs IA visibles, spécialisés et utiles.
+          Tous les pôles sont au même niveau : activez ceux dont votre entreprise a besoin.
         </div>
       </Container>
     </main>
