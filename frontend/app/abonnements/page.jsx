@@ -38,10 +38,10 @@ const OFFRES = [
     ],
   },
   {
-    nom: "Entreprise",
+    nom: "Premium",
     pour: "Sur mesure",
     devis: "À partir de 199 €",
-    cta: { label: "Demander un devis", href: "mailto:contact@numeweb.com?subject=Offre%20Entreprise%20NUM%C3%89WEB" },
+    cta: { label: "Demander un devis", href: "mailto:contact@numeweb.com?subject=Offre%20Premium%20NUM%C3%89WEB" },
     points: [
       "Tout Pro, avec factures illimitées",
       "Collaborateurs IA configurés pour votre entreprise",
