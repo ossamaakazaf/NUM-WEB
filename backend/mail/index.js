@@ -30,6 +30,10 @@ function createResendMailer({ apiKey, from, fetchImpl = globalThis.fetch }) {
           `Envoi d’e-mail refusé (${res.status}) ${detail}`.trim(),
         );
       }
+      const data = await Promise.resolve()
+        .then(() => res.json())
+        .catch(() => ({}));
+      return { id: data.id };
     },
   };
 }
@@ -42,12 +46,26 @@ const disabledMailer = {
 };
 
 function createMailerFromEnv() {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) return disabledMailer;
   return createResendMailer({
     apiKey,
-    from: process.env.MAIL_FROM || 'NUMÉWEB <onboarding@resend.dev>',
+    from: (process.env.MAIL_FROM || 'NUMÉWEB <onboarding@resend.dev>').trim(),
   });
+}
+
+// Ligne affichée au démarrage du serveur, pour vérifier la configuration
+// sans jamais afficher la clé.
+function mailStatus() {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey) return 'désactivés (RESEND_API_KEY absente)';
+  const from = (
+    process.env.MAIL_FROM || 'NUMÉWEB <onboarding@resend.dev>'
+  ).trim();
+  const forme = apiKey.startsWith('re_')
+    ? ''
+    : ' — attention : la clé ne commence pas par « re_ »';
+  return `activés (Resend, expéditeur ${from}, lien ${appUrl()})${forme}`;
 }
 
 // ===== Modèles
@@ -115,6 +133,7 @@ module.exports = {
   appUrl,
   createResendMailer,
   createMailerFromEnv,
+  mailStatus,
   disabledMailer,
   invitationEmail,
   passwordResetEmail,

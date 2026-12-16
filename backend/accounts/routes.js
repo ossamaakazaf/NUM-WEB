@@ -413,10 +413,17 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
             minutes: RESET_MINUTES,
           });
           try {
-            await mailer.send({ to: user.email, ...mail });
+            const sent = await mailer.send({ to: user.email, ...mail });
+            console.log(
+              `[mail] réinitialisation : e-mail transmis à Resend${sent?.id ? ` (id ${sent.id})` : ''}`,
+            );
           } catch (err) {
-            console.error('[mail] réinitialisation', err.message);
+            console.error('[mail] réinitialisation : échec —', err.message);
           }
+        } else {
+          console.log(
+            '[mail] réinitialisation : aucun compte pour cette adresse, rien n’est envoyé',
+          );
         }
         res.json({ ok: true });
       } catch (err) {
