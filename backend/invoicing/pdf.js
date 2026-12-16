@@ -11,6 +11,7 @@ const {
   PDFString,
   AFRelationship,
   rgb,
+  degrees,
 } = require('pdf-lib');
 const fontkit = require('@pdf-lib/fontkit');
 const { buildCiiXml } = require('./cii');
@@ -156,10 +157,25 @@ function partyLines(p, { withVat }) {
   ].filter(Boolean);
 }
 
+// Vérifie qu'une image peut être intégrée au PDF (fichier non corrompu)
+async function checkLogoForPdf(buf, mime) {
+  try {
+    const doc = await PDFDocument.create();
+    if (mime === 'image/png') await doc.embedPng(buf);
+    else await doc.embedJpg(buf);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
+ * @param invoice  facture complète (vendeur, client, lignes, totaux, numéro)
+ * @param options.logo     { mime, content } : logo de l'entreprise, en haut à gauche
+ * @param options.preview  aperçu avant émission : filigrane « APERÇU », sans XML intégré
  * @returns {Promise<{pdf: Uint8Array, xml: string}>}
  */
-async function buildFacturXPdf(invoice) {
+async function buildFacturXPdf(invoice, { logo = null, preview = false } = {}) {
   const xml = buildCiiXml(invoice);
   const created = invoice.issuedAt ? new Date(invoice.issuedAt) : new Date();
   const title = `Facture ${invoice.number}`;
@@ -178,10 +194,23 @@ async function buildFacturXPdf(invoice) {
   const R = 545;
   let y = 790;
 
-  w.text(invoice.seller.name, L, y, { size: 16, bold: true });
+  // Logo : 160 × 56 points au plus, proportions conservées
+  let yNom = y;
+  if (logo) {
+    const image =
+      logo.mime === 'image/png'
+        ? await doc.embedPng(logo.content)
+        : await doc.embedJpg(logo.content);
+    const scale = Math.min(160 / image.width, 56 / image.height, 1);
+    const lw = image.width * scale;
+    const lh = image.height * scale;
+    page.drawImage(image, { x: L, y: 804 - lh, width: lw, height: lh });
+    yNom = 804 - lh - 18;
+  }
+  w.text(invoice.seller.name, L, yNom, { size: 16, bold: true });
   w.text('FACTURE', R, y, { size: 18, bold: true, align: 'right' });
+  let ys = yNom - 20;
   y -= 20;
-  let ys = y;
   for (const l of partyLines(invoice.seller, { withVat: true }))
     ys = w.text(l, L, ys);
   const legal = [
@@ -318,6 +347,31 @@ async function buildFacturXPdf(invoice) {
     );
   });
 
+  // Aperçu : filigrane sur chaque page, et pas de XML (ce n'est pas une facture)
+  if (preview) {
+    for (const p of doc.getPages()) {
+      p.drawText('APERÇU', {
+        x: 150,
+        y: 300,
+        size: 110,
+        font: fonts.bold,
+        color: rgb(0.85, 0.89, 0.96),
+        rotate: degrees(35),
+        opacity: 0.55,
+      });
+      const fw = makeWriter(p, fonts);
+      fw.text(
+        'Aperçu : cette facture n’est pas encore émise. Son numéro sera attribué à l’émission.',
+        L,
+        822,
+        { size: 8, color: rgb(0.15, 0.39, 0.92) },
+      );
+    }
+    doc.setTitle('Aperçu de facture', { showInWindowTitleBar: true });
+    doc.setProducer('NUMÉWEB');
+    return { pdf: await doc.save(), xml: null };
+  }
+
   // --- Conformité PDF/A-3 + Factur-X
   doc.setTitle(title, { showInWindowTitleBar: true });
   doc.setAuthor(invoice.seller.name);
@@ -377,4 +431,4 @@ async function buildFacturXPdf(invoice) {
   return { pdf, xml };
 }
 
-module.exports = { buildFacturXPdf };
+module.exports = { buildFacturXPdf, checkLogoForPdf };

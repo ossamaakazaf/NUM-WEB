@@ -30,7 +30,8 @@ async function findSession(db, token) {
   if (!token) return null;
   const r = await db.query(
     `select u.id, u.email, u.name, u.role,
-            o.id as org_id, o.siren as org_siren, o.name as org_name, o.profile as org_profile
+            o.id as org_id, o.siren as org_siren, o.name as org_name, o.profile as org_profile,
+            o.logo_hash as org_logo_hash
      from sessions s
      join users u on u.id = s.user_id
      join organizations o on o.id = u.organization_id
@@ -51,6 +52,7 @@ async function findSession(db, token) {
       siren: row.org_siren,
       name: row.org_name,
       profile: row.org_profile || {},
+      logoHash: row.org_logo_hash || null,
     },
   };
 }

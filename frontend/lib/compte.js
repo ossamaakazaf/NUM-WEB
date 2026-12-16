@@ -51,7 +51,7 @@ export function versConnexion() {
 }
 
 // Adresse de retour sûre (même site uniquement)
-export const suiteSure = (s, defaut = "/factures") => (s && s.startsWith("/") && !s.startsWith("//") ? s : defaut);
+export const suiteSure = (s, defaut = "/espace") => (s && s.startsWith("/") && !s.startsWith("//") ? s : defaut);
 
 export async function deconnecter() {
   await fetch("/api/auth/deconnexion", { method: "POST" }).catch(() => {});

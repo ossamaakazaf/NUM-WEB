@@ -12,6 +12,7 @@ const { Pool } = require('pg');
 require('./db').configurePgTypes();
 const { createApp } = require('./app');
 const { mailStatus } = require('./mail');
+const { applySchemaUpdates } = require('./schema-updates');
 
 // ===== DB (initialisée après IPv4 resolve)
 let pool;
@@ -54,6 +55,12 @@ let server;
   try {
     if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL manquante');
     pool = await makePoolWithIPv4(process.env.DATABASE_URL);
+    try {
+      await applySchemaUpdates(pool);
+    } catch (e) {
+      // Le serveur démarre quand même : seules les nouveautés concernées seront indisponibles
+      console.error('[base] mise à jour du schéma impossible :', e.message);
+    }
 
     const PORT = process.env.PORT || 5555;
     server = app.listen(PORT, () => {

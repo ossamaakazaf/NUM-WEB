@@ -25,6 +25,14 @@ const {
 const { createRequireAuth, requireOwner } = require('./middleware');
 const { clientIp } = require('./client-ip');
 const {
+  LOGO_MAX_BYTES,
+  detectImageType,
+  decodeImage,
+  saveLogo,
+  loadLogo,
+} = require('./logos');
+const { checkLogoForPdf } = require('../invoicing/pdf');
+const {
   appUrl,
   createMailerFromEnv,
   invitationEmail,
@@ -76,6 +84,8 @@ function publicOrganization(organization) {
     name: organization.name,
     profile: organization.profile || {},
     seller: sellerOf(organization),
+    // Empreinte du logo : sert aussi à rafraîchir l'image quand il change
+    logo: organization.logoHash || organization.logo_hash || null,
   };
 }
 
@@ -591,6 +601,77 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
       }
     },
   );
+
+  // ===== Logo de l'entreprise (affiché sur les factures)
+  router.get('/organization/logo', async (req, res, next) => {
+    try {
+      const logo = await loadLogo(getPool(), req.organization.logoHash);
+      if (!logo)
+        return res.status(404).json({ ok: false, error: 'Aucun logo' });
+      res
+        .type(logo.mime)
+        .set('Cache-Control', 'private, max-age=86400')
+        .send(logo.content);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put(
+    '/organization/logo',
+    requireOwner,
+    celebrate({
+      body: Joi.object({ image: Joi.string().max(1_000_000).required() }),
+    }),
+    async (req, res, next) => {
+      try {
+        const buf = decodeImage(req.body.image);
+        const mime = buf && detectImageType(buf);
+        if (!mime) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Le logo doit être une image PNG ou JPEG',
+          });
+        }
+        if (buf.length > LOGO_MAX_BYTES) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Le logo ne doit pas dépasser 500 Ko',
+          });
+        }
+        if (!(await checkLogoForPdf(buf, mime))) {
+          return res.status(400).json({
+            ok: false,
+            error:
+              'Cette image est illisible : enregistrez-la à nouveau en PNG ou JPEG',
+          });
+        }
+        const hash = await saveLogo(getPool(), buf, mime);
+        const r = await getPool().query(
+          'update organizations set logo_hash = $2 where id = $1 returning *',
+          [req.organization.id, hash],
+        );
+        const org = { ...r.rows[0], id: Number(r.rows[0].id) };
+        res.json({ ok: true, organization: publicOrganization(org) });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.delete('/organization/logo', requireOwner, async (req, res, next) => {
+    try {
+      // Le fichier est conservé : les factures déjà émises l'utilisent encore
+      const r = await getPool().query(
+        'update organizations set logo_hash = null where id = $1 returning *',
+        [req.organization.id],
+      );
+      const org = { ...r.rows[0], id: Number(r.rows[0].id) };
+      res.json({ ok: true, organization: publicOrganization(org) });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // ===== Membres de l'entreprise
   router.get('/members', async (req, res, next) => {

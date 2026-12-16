@@ -13,6 +13,7 @@ const { createRequireAuth } = require('../accounts/middleware');
 const { ownedBy } = require('./scope');
 const { labelOf } = require('../einvoicing/lifecycle');
 const { addInvoiceActions } = require('../einvoicing/routes');
+const { loadLogo } = require('../accounts/logos');
 
 function toInvoice(row) {
   return {
@@ -67,6 +68,38 @@ function createInvoicingRouter({ getPool }) {
     },
   );
 
+  // Aperçu PDF avant enregistrement : la facture telle qu'elle sera, filigranée
+  async function sendPreview(res, invoice, logoHash) {
+    const logo = await loadLogo(getPool(), logoHash);
+    const { pdf } = await buildFacturXPdf(
+      { number: 'APERÇU', issuedAt: new Date().toISOString(), ...invoice },
+      { logo, preview: true },
+    );
+    res
+      .type('application/pdf')
+      .set('Content-Disposition', 'inline; filename="apercu-facture.pdf"')
+      .set('Cache-Control', 'no-store')
+      .send(Buffer.from(pdf));
+  }
+
+  router.post(
+    '/preview.pdf',
+    celebrate({ body: invoiceDraft }),
+    sellerIsOrganization,
+    async (req, res, next) => {
+      try {
+        const computed = computeInvoice(req.body.lines);
+        await sendPreview(
+          res,
+          { ...req.body, ...computed },
+          req.organization.logoHash,
+        );
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   // Création d'une facture brouillon
   router.post(
     '/',
@@ -75,7 +108,11 @@ function createInvoicingRouter({ getPool }) {
     async (req, res, next) => {
       try {
         const computed = computeInvoice(req.body.lines);
-        const data = { ...req.body, ...computed };
+        const data = {
+          ...req.body,
+          ...computed,
+          logoHash: req.organization.logoHash || null,
+        };
         delete data.totalHt;
         delete data.totalVat;
         delete data.totalTtc;
@@ -133,6 +170,78 @@ function createInvoicingRouter({ getPool }) {
     },
   );
 
+  // Chiffres du tableau de bord de l'entreprise
+  router.get('/summary', async (req, res, next) => {
+    try {
+      const siren = req.organization.siren;
+      // Factures émises en attente de paiement (hors refusées ou rejetées)
+      const enAttente = `direction = 'outgoing' and status = 'issued' and paid_at is null
+        and coalesce(lifecycle_code, 0) not in (210, 213)`;
+      const totals = await getPool().query(
+        `select
+           coalesce(sum(total_ht) filter (where direction = 'outgoing' and status = 'issued'
+             and issued_at >= date_trunc('month', now())), 0) as ca_mois,
+           coalesce(sum(total_ht) filter (where direction = 'outgoing' and status = 'issued'
+             and issued_at >= date_trunc('year', now())), 0) as ca_annee,
+           count(*) filter (where ${enAttente}) as a_encaisser_nb,
+           coalesce(sum(total_ttc) filter (where ${enAttente}), 0) as a_encaisser,
+           count(*) filter (where ${enAttente} and (data->>'dueDate')::date < current_date) as en_retard_nb,
+           coalesce(sum(total_ttc) filter (where ${enAttente}
+             and (data->>'dueDate')::date < current_date), 0) as en_retard,
+           count(*) filter (where status = 'draft') as brouillons_nb,
+           count(*) filter (where direction = 'outgoing' and status = 'issued'
+             and platform_id is null) as a_envoyer_nb,
+           count(*) filter (where direction = 'incoming' and paid_at is null
+             and coalesce(lifecycle_code, 0) not in (210, 213)) as a_payer_nb,
+           coalesce(sum(total_ttc) filter (where direction = 'incoming' and paid_at is null
+             and coalesce(lifecycle_code, 0) not in (210, 213)), 0) as a_payer
+         from invoices where ${ownedBy(1)}`,
+        [siren],
+      );
+      // Six derniers mois, en TTC : facturé (à l'émission) et encaissé (au paiement)
+      const mois = await getPool().query(
+        `with m as (
+           select generate_series(date_trunc('month', now()) - interval '5 months',
+                                  date_trunc('month', now()), interval '1 month') as debut
+         )
+         select to_char(m.debut, 'YYYY-MM') as mois,
+           coalesce((select sum(total_ttc) from invoices
+             where ${ownedBy(1)} and direction = 'outgoing' and status = 'issued'
+               and date_trunc('month', issued_at) = m.debut), 0) as facture,
+           coalesce((select sum(total_ttc) from invoices
+             where ${ownedBy(1)} and direction = 'outgoing'
+               and date_trunc('month', paid_at) = m.debut), 0) as encaisse
+         from m order by m.debut`,
+        [siren],
+      );
+      const recentes = await getPool().query(
+        `select * from invoices where ${ownedBy(1)}
+         order by created_at desc limit 5`,
+        [siren],
+      );
+      const t = totals.rows[0];
+      const n = (v) => Number(v);
+      res.json({
+        ok: true,
+        caMois: n(t.ca_mois),
+        caAnnee: n(t.ca_annee),
+        aEncaisser: { montant: n(t.a_encaisser), nombre: n(t.a_encaisser_nb) },
+        enRetard: { montant: n(t.en_retard), nombre: n(t.en_retard_nb) },
+        aPayer: { montant: n(t.a_payer), nombre: n(t.a_payer_nb) },
+        brouillons: n(t.brouillons_nb),
+        aEnvoyer: n(t.a_envoyer_nb),
+        parMois: mois.rows.map((r) => ({
+          mois: r.mois,
+          facture: n(r.facture),
+          encaisse: n(r.encaisse),
+        })),
+        recentes: recentes.rows.map(toInvoice),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get('/:id', idParam, async (req, res, next) => {
     try {
       const r = await getPool().query(
@@ -172,9 +281,10 @@ function createInvoicingRouter({ getPool }) {
       const year = new Date(row.data.issueDate).getUTCFullYear();
       const number = await nextInvoiceNumber(client, row.seller_siren, year);
       const updated = await client.query(
-        `update invoices set status = 'issued', number = $2, issued_at = now()
+        `update invoices set status = 'issued', number = $2, issued_at = now(),
+           data = data || jsonb_build_object('logoHash', $3::text)
          where id = $1 returning *`,
-        [row.id, number],
+        [row.id, number, req.organization.logoHash || null],
       );
       await client.query('commit');
       res.json({ ok: true, invoice: toInvoice(updated.rows[0]) });
@@ -183,6 +293,33 @@ function createInvoicingRouter({ getPool }) {
       next(err);
     } finally {
       client.release();
+    }
+  });
+
+  // Aperçu d'un brouillon enregistré, avec le logo actuel de l'entreprise
+  router.get('/:id/preview.pdf', idParam, async (req, res, next) => {
+    try {
+      const r = await getPool().query(
+        `select * from invoices where id = $1 and ${ownedBy(2)}`,
+        [req.params.id, req.organization.siren],
+      );
+      const row = r.rows[0];
+      if (!row)
+        return res
+          .status(404)
+          .json({ ok: false, error: 'Facture introuvable' });
+      if (row.status !== 'draft' || row.direction !== 'outgoing') {
+        return res.status(409).json({
+          ok: false,
+          error:
+            'L’aperçu concerne les brouillons : téléchargez la facture émise',
+        });
+      }
+      const invoice = toInvoice(row);
+      delete invoice.number;
+      await sendPreview(res, invoice, req.organization.logoHash);
+    } catch (err) {
+      next(err);
     }
   });
 
@@ -220,7 +357,8 @@ function createInvoicingRouter({ getPool }) {
             'PDF non disponible pour une facture reçue : téléchargez le XML d’origine',
         });
       }
-      const { pdf } = await buildFacturXPdf(invoice);
+      const logo = await loadLogo(getPool(), invoice.logoHash);
+      const { pdf } = await buildFacturXPdf(invoice, { logo });
       res
         .type('application/pdf')
         .set('Content-Disposition', `inline; filename="${invoice.number}.pdf"`)

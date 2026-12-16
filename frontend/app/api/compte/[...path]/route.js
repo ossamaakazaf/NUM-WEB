@@ -2,7 +2,7 @@
 // membres et invitations) avec la session de l'utilisateur.
 import { relay } from "../../../../lib/server/backend";
 
-const ALLOWED = /^(me|password|organization|members(\/\d+)?|invitations(\/\d+)?)$/;
+const ALLOWED = /^(me|password|organization(\/logo)?|members(\/\d+)?|invitations(\/\d+)?)$/;
 
 async function handler(req, { params }) {
   const { path } = await params;

@@ -1,0 +1,22 @@
+// Mises à jour de la base appliquées au démarrage du serveur.
+//
+// Elles reprennent les ajouts de database/schema.sql postérieurs à la mise en
+// production, pour qu'une nouvelle version fonctionne sans manipulation dans
+// Supabase. Chaque instruction peut être rejouée sans effet (« if not exists »).
+
+const STATEMENTS = [
+  `create table if not exists logos (
+     hash char(64) primary key,
+     mime text not null check (mime in ('image/png', 'image/jpeg')),
+     content bytea not null,
+     created_at timestamptz not null default now()
+   )`,
+  `alter table organizations add column if not exists logo_hash char(64) references logos(hash)`,
+  `alter table logos enable row level security`,
+];
+
+async function applySchemaUpdates(pool) {
+  for (const sql of STATEMENTS) await pool.query(sql);
+}
+
+module.exports = { applySchemaUpdates };
