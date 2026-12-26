@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
-import { api, euros, CATEGORIES, TAUX_TVA, CLE_BROUILLON } from "../../../lib/factures";
+import { api, euros, CATEGORIES, TAUX_TVA, CLE_BROUILLON, normaliserTva, tvaDepuisSiren } from "../../../lib/factures";
 import { useSession, appelCompte, rafraichirSession, versConnexion } from "../../../lib/compte";
 import Apercu from "../../../components/factures/Apercu";
 
@@ -54,7 +54,14 @@ function Partie({ titre, valeur, onChange, vendeur, sirenFixe }) {
             />
           </Champ>
           <Champ label="N° TVA intracommunautaire">
-            <input className="nw-input" value={valeur.vatNumber || ""} onChange={(e) => set("vatNumber", e.target.value)} placeholder="Calculé si vide" />
+            <input
+              className="nw-input"
+              value={valeur.vatNumber || ""}
+              onChange={(e) => set("vatNumber", e.target.value)}
+              onBlur={(e) => e.target.value && set("vatNumber", normaliserTva(e.target.value))}
+              placeholder={tvaDepuisSiren(valeur.siren) ? `Vide : ${tvaDepuisSiren(valeur.siren)}` : "Calculé depuis le SIREN si vide"}
+              title="Laissez vide pour une entreprise française : le numéro est calculé à partir du SIREN"
+            />
           </Champ>
         </div>
         <Champ label="Adresse *">

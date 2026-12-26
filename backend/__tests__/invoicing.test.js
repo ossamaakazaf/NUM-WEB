@@ -271,3 +271,51 @@ describe('API /api/v1/invoices', () => {
     expect(client.query).toHaveBeenCalledWith('rollback');
   });
 });
+
+describe('n° de TVA et messages d’erreur', () => {
+  const { invoiceDraft } = require('../invoicing/schema');
+  const base = {
+    seller: { name: 'A', siren: SELLER_SIREN, address },
+    buyer: { name: 'B', siren: BUYER_SIREN, address },
+    operationCategory: 'services',
+    issueDate: '2026-12-26',
+    dueDate: '2027-01-25',
+    lines: [
+      { description: 'Conseil', quantity: 1, unitPrice: 200, vatRate: 20 },
+    ],
+    paymentTerms: { latePenaltyRate: 12.15 },
+  };
+  const avecTva = (vatNumber) =>
+    invoiceDraft.validate({ ...base, buyer: { ...base.buyer, vatNumber } });
+
+  it('transforme un SIREN saisi en n° de TVA français', () => {
+    expect(avecTva(BUYER_SIREN).value.buyer.vatNumber).toBe(
+      frenchVatNumber(BUYER_SIREN),
+    );
+    expect(avecTva('96 552 100 554').value.buyer.vatNumber).toBe(
+      'FR96552100554',
+    );
+    expect(avecTva('fr96552100554').value.buyer.vatNumber).toBe(
+      'FR96552100554',
+    );
+    expect(avecTva('DE123456789').error).toBeUndefined();
+  });
+
+  it('explique les erreurs en français', () => {
+    expect(avecTva('FR12552100554').error.message).toMatch(
+      /^Client : n° de TVA intracommunautaire — la clé ne correspond pas/,
+    );
+    expect(avecTva('123').error.message).toMatch(
+      /format attendu FR \+ 11 chiffres/,
+    );
+    const ligne = invoiceDraft.validate({
+      ...base,
+      lines: [{ ...base.lines[0], description: '' }],
+    });
+    expect(ligne.error.message).toBe('Ligne 1 : désignation — obligatoire');
+    const echeance = invoiceDraft.validate({ ...base, dueDate: '2026-01-01' });
+    expect(echeance.error.message).toMatch(
+      /^Date d’échéance — doit être postérieure/,
+    );
+  });
+});
