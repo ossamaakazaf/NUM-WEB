@@ -191,7 +191,7 @@ export default function EspacePage() {
             </h1>
             {org && (
               <div className="nw-tdb-sous">
-                {org.name} · SIREN {org.siren}
+                <span translate="no">{org.name}</span> · SIREN {org.siren}
               </div>
             )}
           </div>
@@ -334,7 +334,7 @@ export default function EspacePage() {
                 <Link key={f.id} href={`/factures/${f.id}`} className="nw-tdb-ligne">
                   <span className="nw-tdb-ligne-num">{f.number || "Brouillon"}</span>
                   <span className="nw-tdb-ligne-qui">
-                    {f.direction === "incoming" ? f.seller?.name : f.buyer?.name}
+                    <span translate="no">{f.direction === "incoming" ? f.seller?.name : f.buyer?.name}</span>
                     <small>{f.direction === "incoming" ? "Reçue" : "Émise"} · échéance {dateFr(f.dueDate)}</small>
                   </span>
                   <Badge f={f} />

@@ -1,9 +1,10 @@
 // Outils partagés par les pages de facturation (côté navigateur).
 
 import { versConnexion } from "./compte";
+import { lireErreur, requete } from "./erreurs";
 
 export async function api(path, { method = "GET", body } = {}) {
-  const res = await fetch(`/api/factures/${path}`, {
+  const res = await requete(`/api/factures/${path}`, {
     method,
     headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -12,12 +13,9 @@ export async function api(path, { method = "GET", body } = {}) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
     versConnexion();
-    throw new Error("Session expirée : reconnexion…");
+    throw new Error("Votre session a expiré. Reconnexion en cours…");
   }
-  if (!res.ok) {
-    const details = data?.validation?.body?.message;
-    throw new Error(details || data?.error || data?.message || `Erreur ${res.status}`);
-  }
+  if (!res.ok) throw new Error(lireErreur(data, res.status));
   return data;
 }
 

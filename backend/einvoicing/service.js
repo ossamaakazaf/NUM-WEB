@@ -28,7 +28,11 @@ async function loadInvoice(db, id, siren) {
     `select * from invoices where id = $1 and ${ownedBy(2)}`,
     [id, siren],
   );
-  if (!r.rows[0]) throw new HttpError(404, 'Facture introuvable');
+  if (!r.rows[0])
+    throw new HttpError(
+      404,
+      'Cette facture est introuvable : elle a peut-être été supprimée ou elle appartient à une autre entreprise.',
+    );
   return r.rows[0];
 }
 

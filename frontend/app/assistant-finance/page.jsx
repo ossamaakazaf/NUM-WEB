@@ -9,6 +9,8 @@ import { useSession, versConnexion } from "../../lib/compte";
 import { modeleRelance } from "../../lib/finance/analyse.mjs";
 import { BarresCA, BarreBalance, CourbeTresorerie } from "../../components/finance/Graphiques";
 import Markdown from "../../components/finance/Markdown";
+import { langueVisiteur } from "../../lib/langue";
+import { lireErreur, requete, MESSAGE_RESEAU } from "../../lib/erreurs";
 
 const ONGLETS = [
   { cle: "apercu", libelle: "Vue d’ensemble", icone: "📊" },
@@ -314,7 +316,11 @@ function Chat({ messages, envoyer, chargement, erreur, brouillon, setBrouillon, 
     <Glass style={{ padding: 16 }}>
       <div className="nw-chat">
         {messages.map((m, i) => (
-          <div key={i} className={`nw-bulle ${m.role === "user" ? "nw-bulle-moi" : "nw-bulle-ia nw-bulle-md"}`}>
+          <div
+            key={i}
+            className={`nw-bulle ${m.role === "user" ? "nw-bulle-moi" : "nw-bulle-ia nw-bulle-md"}`}
+            translate={i > 0 ? "no" : undefined}
+          >
             {m.role === "user" ? m.content : <Markdown texte={m.content} />}
             {m.role === "assistant" && i > 0 && (
               <button
@@ -423,7 +429,7 @@ export default function AssistantFinancePage() {
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) versConnexion();
-        if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+        if (!res.ok) throw new Error(lireErreur(data, res.status));
         return data;
       })
       .then((data) => {
@@ -431,7 +437,7 @@ export default function AssistantFinancePage() {
         setAnalyse(data);
         setErreurAnalyse("");
       })
-      .catch((e) => !annule && setErreurAnalyse(e.message));
+      .catch((e) => !annule && setErreurAnalyse(e instanceof TypeError ? MESSAGE_RESEAU : e.message));
     return () => {
       annule = true;
     };
@@ -446,14 +452,14 @@ export default function AssistantFinancePage() {
     setErreur("");
     setChargement(true);
     try {
-      const res = await fetch("/api/assistant-finance", {
+      const res = await requete("/api/assistant-finance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: suite, soldeInitial: solde || null }),
+        body: JSON.stringify({ messages: suite, soldeInitial: solde || null, langue: langueVisiteur() }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) versConnexion();
-      if (!res.ok) throw new Error(data.error || "Erreur de l’assistant.");
+      if (!res.ok) throw new Error(data.error || lireErreur(data, res.status));
       setMessages([...suite, { role: "assistant", content: data.reply }]);
       if (data.brouillon) setBrouillon(data.brouillon);
     } catch (e) {

@@ -105,7 +105,7 @@ export default function Header() {
       <div className="nw-header-inner">
         <Link href="/" className="nw-logo" aria-label="NUMÉWEB, accueil">
           <Image src="/logo-numeweb.png" alt="" width={34} height={34} priority />
-          <span>NUMÉWEB</span>
+          <span translate="no">NUMÉWEB</span>
         </Link>
 
         <nav className="nw-nav" ref={navRef} aria-label="Navigation principale">
@@ -157,7 +157,7 @@ export default function Header() {
               title={`${session.user.name} · ${session.organization.name} — Mon compte`}
             >
               <span className="nw-compte-initiale" aria-hidden="true">{session.user.name.slice(0, 1).toUpperCase()}</span>
-              {session.user.name}
+              <span translate="no">{session.user.name}</span>
             </Link>
           )}
           <button

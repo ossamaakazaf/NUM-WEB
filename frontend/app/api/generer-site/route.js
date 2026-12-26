@@ -202,7 +202,7 @@ export async function POST(req) {
   try {
     if (!process.env.OPENAI_API_KEY) {
       return Response.json(
-        { error: "OPENAI_API_KEY manquante dans .env.local" },
+        { error: "La création de site par IA n’est pas encore disponible : sa configuration n’est pas terminée. Réessayez plus tard ou écrivez-nous à contact@numeweb.com." },
         { status: 500 }
       );
     }
@@ -212,7 +212,7 @@ export async function POST(req) {
 
     if (!promptUtilisateur) {
       return Response.json(
-        { error: "Le prompt est obligatoire." },
+        { error: "Décrivez le site que vous souhaitez avant de lancer la création." },
         { status: 400 }
       );
     }
@@ -327,7 +327,7 @@ Génère le site complet.
 
     if (!contenu) {
       return Response.json(
-        { error: "Aucune réponse générée par le modèle." },
+        { error: "L’IA n’a pas pu créer le site cette fois-ci. Reformulez votre demande ou réessayez dans un instant." },
         { status: 500 }
       );
     }
@@ -364,8 +364,7 @@ Génère le site complet.
 
     return Response.json(
       {
-        error: "Erreur pendant la génération du site.",
-        details: error?.message || "Erreur inconnue",
+        error: "La création du site n’a pas abouti. Réessayez dans un instant.",
       },
       { status: 500 }
     );

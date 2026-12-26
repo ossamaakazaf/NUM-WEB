@@ -39,23 +39,33 @@ Règles :
   recommande l'avis d'un expert-comptable.
 `.trim();
 
+// Code de langue sûr (ex. « en », « es ») ; français par défaut
+const langueAffichage = (v) => (/^[a-z]{2,3}$/.test(String(v || "")) ? v : "fr");
+
 export async function POST(req) {
   if (!process.env.OPENAI_API_KEY) {
     return Response.json(
-      { ok: false, error: "L’assistant n’est pas configuré : OPENAI_API_KEY manquante sur le serveur." },
+      { ok: false, error: "L’assistant Finance n’est pas encore disponible : sa configuration n’est pas terminée. Réessayez plus tard ou écrivez-nous à contact@numeweb.com." },
       { status: 503 }
     );
   }
   const body = await req.json().catch(() => ({}));
   const historique = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
   const messages = [
-    { role: "developer", content: consignes() },
+    {
+      role: "developer",
+      content:
+        consignes() +
+        (langueAffichage(body.langue) !== "fr"
+          ? `\n\nLa personne utilise le site dans la langue « ${langueAffichage(body.langue)} » : réponds dans cette langue (ou dans celle de son message si elle est différente).`
+          : ""),
+    },
     ...historique
       .filter((m) => ["user", "assistant"].includes(m.role) && typeof m.content === "string")
       .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) })),
   ];
   if (messages.length < 2) {
-    return Response.json({ ok: false, error: "Message vide." }, { status: 400 });
+    return Response.json({ ok: false, error: "Écrivez votre question avant de l’envoyer." }, { status: 400 });
   }
 
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -63,7 +73,7 @@ export async function POST(req) {
   // L'entreprise émettrice est celle du compte connecté (fiche enregistrée côté serveur)
   const moi = await backendJson("/auth/me").catch(() => null);
   if (moi?.status === 401) {
-    return Response.json({ ok: false, error: "Session expirée : reconnectez-vous." }, { status: 401 });
+    return Response.json({ ok: false, error: "Votre session a expiré. Reconnectez-vous pour continuer." }, { status: 401 });
   }
   const contexte = {
     vendeur: moi?.data?.organization?.seller || null,
@@ -107,6 +117,6 @@ export async function POST(req) {
     });
   } catch (e) {
     console.error("Assistant Finance :", e);
-    return Response.json({ ok: false, error: "Erreur de l’assistant IA.", details: e.message }, { status: 500 });
+    return Response.json({ ok: false, error: "L’assistant n’a pas pu répondre. Réessayez dans un instant." }, { status: 500 });
   }
 }

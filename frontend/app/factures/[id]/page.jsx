@@ -146,8 +146,8 @@ export default function FacturePage({ params }) {
         <div className="nw-grid2" style={{ marginBottom: 14 }}>
           <Glass style={{ padding: 16 }}>
             <div className="nw-h2">{recue ? "Fournisseur" : "Client"}</div>
-            <div style={{ fontWeight: 800 }}>{autre?.name}</div>
-            <div className="nw-muted">
+            <div style={{ fontWeight: 800 }} translate="no">{autre?.name}</div>
+            <div className="nw-muted" translate="no">
               {autre?.address?.line1}
               <br />
               {autre?.address?.postalCode} {autre?.address?.city}
@@ -184,7 +184,7 @@ export default function FacturePage({ params }) {
             <tbody>
               {(f.lines || []).map((l, i) => (
                 <tr key={i}>
-                  <td>{l.description}</td>
+                  <td translate="no">{l.description}</td>
                   <td className="nw-num">{l.quantity}</td>
                   <td className="nw-num">{euros(l.unitPrice)}</td>
                   <td className="nw-num">{String(l.vatRate).replace(".", ",")} %</td>
@@ -212,7 +212,7 @@ export default function FacturePage({ params }) {
                 {evenements.map((e, i) => (
                   <tr key={i}>
                     <td style={{ width: 170 }}>{new Date(e.createdAt).toLocaleString("fr-FR")}</td>
-                    <td><b>{e.code}</b> · {e.label}{e.message ? ` (${e.message})` : ""}</td>
+                    <td><b>{e.label}</b>{e.message ? ` : ${e.message}` : ""}</td>
                     <td className="nw-muted">{e.source === "user" ? "Vous" : e.source === "platform" ? "Plateforme" : "NUMÉWEB"}</td>
                   </tr>
                 ))}

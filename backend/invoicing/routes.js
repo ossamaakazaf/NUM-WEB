@@ -47,7 +47,7 @@ function sellerIsOrganization(req, res, next) {
   if (req.body.seller.siren !== req.organization.siren) {
     return res.status(403).json({
       ok: false,
-      error: `Le vendeur doit être votre entreprise (SIREN ${req.organization.siren})`,
+      error: `Vous ne pouvez émettre des factures qu’au nom de votre entreprise (SIREN ${req.organization.siren}).`,
     });
   }
   next();
@@ -249,9 +249,11 @@ function createInvoicingRouter({ getPool }) {
         [req.params.id, req.organization.siren],
       );
       if (!r.rows[0])
-        return res
-          .status(404)
-          .json({ ok: false, error: 'Facture introuvable' });
+        return res.status(404).json({
+          ok: false,
+          error:
+            'Cette facture est introuvable : elle a peut-être été supprimée ou elle appartient à une autre entreprise.',
+        });
       res.json({ ok: true, invoice: toInvoice(r.rows[0]) });
     } catch (err) {
       next(err);
@@ -270,13 +272,19 @@ function createInvoicingRouter({ getPool }) {
       const row = found.rows[0];
       if (!row) {
         await client.query('rollback');
-        return res
-          .status(404)
-          .json({ ok: false, error: 'Facture introuvable' });
+        return res.status(404).json({
+          ok: false,
+          error:
+            'Cette facture est introuvable : elle a peut-être été supprimée ou elle appartient à une autre entreprise.',
+        });
       }
       if (row.status !== 'draft') {
         await client.query('rollback');
-        return res.status(409).json({ ok: false, error: 'Facture déjà émise' });
+        return res.status(409).json({
+          ok: false,
+          error:
+            'Cette facture a déjà été émise : elle ne peut plus être modifiée.',
+        });
       }
       const year = new Date(row.data.issueDate).getUTCFullYear();
       const number = await nextInvoiceNumber(client, row.seller_siren, year);
@@ -305,14 +313,16 @@ function createInvoicingRouter({ getPool }) {
       );
       const row = r.rows[0];
       if (!row)
-        return res
-          .status(404)
-          .json({ ok: false, error: 'Facture introuvable' });
+        return res.status(404).json({
+          ok: false,
+          error:
+            'Cette facture est introuvable : elle a peut-être été supprimée ou elle appartient à une autre entreprise.',
+        });
       if (row.status !== 'draft' || row.direction !== 'outgoing') {
         return res.status(409).json({
           ok: false,
           error:
-            'L’aperçu concerne les brouillons : téléchargez la facture émise',
+            'L’aperçu est réservé aux brouillons. Pour une facture émise, téléchargez directement son PDF.',
         });
       }
       const invoice = toInvoice(row);
@@ -333,13 +343,17 @@ function createInvoicingRouter({ getPool }) {
     );
     const row = r.rows[0];
     if (!row) {
-      res.status(404).json({ ok: false, error: 'Facture introuvable' });
+      res.status(404).json({
+        ok: false,
+        error:
+          'Cette facture est introuvable : elle a peut-être été supprimée ou elle appartient à une autre entreprise.',
+      });
       return null;
     }
     if (row.status === 'draft') {
       res.status(409).json({
         ok: false,
-        error: 'La facture doit être émise avant d’être téléchargée',
+        error: 'La facture doit être émise avant de pouvoir être téléchargée.',
       });
       return null;
     }
@@ -354,7 +368,7 @@ function createInvoicingRouter({ getPool }) {
         return res.status(409).json({
           ok: false,
           error:
-            'PDF non disponible pour une facture reçue : téléchargez le XML d’origine',
+            'Il n’y a pas de PDF pour une facture reçue : téléchargez le fichier XML d’origine.',
         });
       }
       const logo = await loadLogo(getPool(), invoice.logoHash);

@@ -301,21 +301,54 @@ describe('n° de TVA et messages d’erreur', () => {
     expect(avecTva('DE123456789').error).toBeUndefined();
   });
 
-  it('explique les erreurs en français', () => {
-    expect(avecTva('FR12552100554').error.message).toMatch(
-      /^Client : n° de TVA intracommunautaire — la clé ne correspond pas/,
+  it('explique les erreurs en vraies phrases', () => {
+    const { messageFor } = require('../validation-messages');
+    const msg = (o) => messageFor(invoiceDraft.validate(o).error.details[0]);
+    expect(
+      msg({ ...base, buyer: { ...base.buyer, vatNumber: 'FR12552100554' } }),
+    ).toBe(
+      'La clé du n° de TVA intracommunautaire du client ne correspond pas au numéro. Laissez le champ vide pour le calculer à partir du SIREN.',
     );
-    expect(avecTva('123').error.message).toMatch(
-      /format attendu FR \+ 11 chiffres/,
+    expect(
+      msg({ ...base, buyer: { ...base.buyer, vatNumber: '123' } }),
+    ).toMatch(
+      /^Le n° de TVA intracommunautaire du client n’est pas au bon format/,
     );
-    const ligne = invoiceDraft.validate({
-      ...base,
-      lines: [{ ...base.lines[0], description: '' }],
-    });
-    expect(ligne.error.message).toBe('Ligne 1 : désignation — obligatoire');
-    const echeance = invoiceDraft.validate({ ...base, dueDate: '2026-01-01' });
-    expect(echeance.error.message).toMatch(
-      /^Date d’échéance — doit être postérieure/,
+    expect(msg({ ...base, buyer: { ...base.buyer, siren: '123' } })).toBe(
+      'Le SIREN du client n’est pas valide : il doit comporter 9 chiffres avec une clé de contrôle correcte.',
+    );
+    expect(
+      msg({ ...base, lines: [{ ...base.lines[0], description: '' }] }),
+    ).toBe('Le champ « Désignation » de la ligne 1 est obligatoire.');
+    expect(msg({ ...base, seller: { ...base.seller, name: '' } })).toBe(
+      'Le champ « Raison sociale » de votre entreprise est obligatoire.',
+    );
+    expect(msg({ ...base, dueDate: '2026-01-01' })).toBe(
+      'La date d’échéance ne peut pas être antérieure à la date d’émission.',
+    );
+    expect(msg({ ...base, lines: [{ ...base.lines[0], vatRate: 0 }] })).toMatch(
+      /^Une ligne est à 0 % de TVA : indiquez la mention d’exonération/,
+    );
+  });
+
+  it('renvoie ces phrases dans les réponses de l’API', async () => {
+    const app = createApp({ getPool: () => null, translator: null });
+    const res = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'A',
+        email: 'pas-un-email',
+        password: 'motdepasse-solide',
+        company: { name: 'X', siren: SELLER_SIREN },
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      'Le champ « Adresse e-mail » doit contenir une adresse e-mail valide, par exemple nom@entreprise.fr.',
+    );
+    expect(res.body.validation.body.message).toBe(res.body.error);
+    const inconnue = await request(app).get('/api/v1/nulle-part');
+    expect(inconnue.body.error).toBe(
+      'Cette adresse n’existe pas sur le serveur NUMÉWEB.',
     );
   });
 });

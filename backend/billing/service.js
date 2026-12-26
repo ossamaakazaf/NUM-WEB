@@ -31,6 +31,7 @@ const appUrl = () =>
 function httpError(status, message) {
   const err = new Error(message);
   err.status = status;
+  err.expose = true; // message rédigé pour le visiteur
   return err;
 }
 
@@ -282,12 +283,12 @@ function createBilling({ stripe, getPool }) {
   async function createCheckout({ organization, user, plan, periode }) {
     ensureEnabled();
     if (!PLANS[plan] || !INTERVALS[periode])
-      throw httpError(400, 'Offre inconnue');
+      throw httpError(400, 'Cette offre n’existe pas.');
     const org = await loadOrganization(organization.id);
     if (subscriptionOf(org).active) {
       throw httpError(
         409,
-        'Votre entreprise a déjà un abonnement : changez d’offre depuis « Gérer mon abonnement ».',
+        'Votre entreprise a déjà un abonnement. Pour changer d’offre, passez par « Gérer mon abonnement » dans Mon compte.',
       );
     }
     const [{ prices }, tax, customer] = await Promise.all([
@@ -326,7 +327,7 @@ function createBilling({ stripe, getPool }) {
     ensureEnabled();
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     if (session.client_reference_id !== String(organization.id)) {
-      throw httpError(404, 'Paiement introuvable');
+      throw httpError(404, 'Ce paiement est introuvable.');
     }
     if (session.subscription) {
       const id =
@@ -342,7 +343,10 @@ function createBilling({ stripe, getPool }) {
     ensureEnabled();
     const org = await loadOrganization(organization.id);
     if (!org?.stripe_customer_id) {
-      throw httpError(409, 'Aucun abonnement à gérer pour le moment');
+      throw httpError(
+        409,
+        'Votre entreprise n’a pas encore d’abonnement à gérer.',
+      );
     }
     const session = await stripe.billingPortal.sessions.create({
       customer: org.stripe_customer_id,

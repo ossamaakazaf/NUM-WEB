@@ -1,3 +1,4 @@
+import { messageStatut } from "../../../../lib/erreurs";
 // Connexion, inscription, invitation et déconnexion : le serveur Next.js relaie
 // vers le backend puis pose (ou efface) le cookie de session HttpOnly.
 //
@@ -17,7 +18,7 @@ import { sessionCookie, clearSessionCookie } from "../../../../lib/server/sessio
 export const dynamic = "force-dynamic";
 
 const indisponible = () =>
-  Response.json({ ok: false, error: "Le serveur NUMÉWEB est injoignable." }, { status: 502 });
+  Response.json({ ok: false, error: "Le service NUMÉWEB est momentanément indisponible. Réessayez dans quelques instants." }, { status: 502 });
 
 async function appel(path, options) {
   try {
@@ -30,7 +31,7 @@ async function appel(path, options) {
 function erreur(r) {
   const details = r.data?.validation?.body?.message;
   return Response.json(
-    { ok: false, error: details || r.data?.error || `Erreur ${r.status}` },
+    { ok: false, error: details || r.data?.error || messageStatut(r.status) },
     { status: r.status }
   );
 }
@@ -73,7 +74,7 @@ export async function GET(req, { params }) {
     return r.ok ? Response.json(r.data) : erreur(r);
   }
 
-  return Response.json({ ok: false, error: "Action inconnue" }, { status: 404 });
+  return Response.json({ ok: false, error: "Cette action n’existe pas." }, { status: 404 });
 }
 
 const CHEMINS = {
@@ -102,7 +103,7 @@ export async function POST(req, { params }) {
   }
 
   const chemin = CHEMINS[action];
-  if (!chemin) return Response.json({ ok: false, error: "Action inconnue" }, { status: 404 });
+  if (!chemin) return Response.json({ ok: false, error: "Cette action n’existe pas." }, { status: 404 });
 
   const body = await req.json().catch(() => ({}));
   const r = await appel(chemin, { method: "POST", body });

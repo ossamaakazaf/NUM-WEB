@@ -204,3 +204,14 @@ create table if not exists app_settings (
   updated_at timestamptz not null default now()
 );
 alter table app_settings enable row level security;
+
+-- ===== Traductions automatiques du site (texte français → langue du visiteur)
+create table if not exists translations (
+  lang text not null,
+  hash char(64) not null,       -- SHA-256 de « langue + texte »
+  source text not null,
+  target text not null,
+  created_at timestamptz not null default now(),
+  primary key (lang, hash)
+);
+alter table translations enable row level security;

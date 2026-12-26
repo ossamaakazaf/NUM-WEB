@@ -4,6 +4,7 @@
 // Le jeton reste dans un cookie HttpOnly ; on ne manipule ici que le profil.
 
 import { useEffect, useState } from "react";
+import { lireErreur, requete } from "./erreurs";
 
 let enCours = null; // requête partagée par tous les composants de la page
 const abonnes = new Set();
@@ -60,7 +61,7 @@ export async function deconnecter() {
 
 // Appel JSON vers /api/auth/* ou /api/compte/* ; une session expirée renvoie à la connexion
 export async function appelCompte(url, { method = "GET", body } = {}) {
-  const res = await fetch(url, {
+  const res = await requete(url, {
     method,
     headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -69,8 +70,8 @@ export async function appelCompte(url, { method = "GET", body } = {}) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && (url.startsWith("/api/compte/") || url.startsWith("/api/abonnement/"))) {
     versConnexion();
-    throw new Error("Session expirée");
+    throw new Error("Votre session a expiré. Reconnectez-vous pour continuer.");
   }
-  if (!res.ok) throw new Error(data?.validation?.body?.message || data?.error || `Erreur ${res.status}`);
+  if (!res.ok) throw new Error(lireErreur(data, res.status));
   return data;
 }

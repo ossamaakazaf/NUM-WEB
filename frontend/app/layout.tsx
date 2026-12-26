@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import Reveal from "../components/Reveal";
+import Traduction from "../components/Traduction";
+import { SCRIPT_AVANT_AFFICHAGE } from "../lib/langue";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -14,12 +16,17 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        {/* Masque la page le temps de la traduire dans la langue du visiteur */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_AVANT_AFFICHAGE }} />
+      </head>
       <body className={`${inter.className} min-h-screen overflow-x-hidden`}>
         <Header />
         {children}
         <Footer />
         <Reveal />
+        <Traduction />
       </body>
     </html>
   );

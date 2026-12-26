@@ -27,7 +27,7 @@ function ownSiren(req) {
   if (given && given !== req.organization.siren) {
     throw new service.HttpError(
       403,
-      `Les opérations doivent être déclarées au nom de votre entreprise (SIREN ${req.organization.siren})`,
+      `Les opérations doivent être déclarées au nom de votre entreprise (SIREN ${req.organization.siren}).`,
     );
   }
   return req.organization.siren;
@@ -146,9 +146,10 @@ function createPlatformRouter({ getPool }) {
     (req, res) => {
       const platform = getPlatform();
       if (!platform.injectIncoming) {
-        return res
-          .status(404)
-          .json({ ok: false, error: 'Disponible seulement en bac à sable' });
+        return res.status(404).json({
+          ok: false,
+          error: 'Cette action n’est disponible qu’en mode test.',
+        });
       }
       res
         .status(201)

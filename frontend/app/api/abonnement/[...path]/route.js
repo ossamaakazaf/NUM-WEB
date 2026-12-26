@@ -8,7 +8,7 @@ async function handler(req, { params }) {
   const { path } = await params;
   const sub = path.join("/");
   if (!ALLOWED.test(sub)) {
-    return Response.json({ ok: false, error: "Chemin non autorisé" }, { status: 404 });
+    return Response.json({ ok: false, error: "Cette adresse n’existe pas." }, { status: 404 });
   }
   return relay(req, `billing/${sub}`);
 }
