@@ -2,6 +2,7 @@
 // SHA-256 est stockée en base (une fuite de la table ne donne accès à rien).
 
 const crypto = require('crypto');
+const { subscriptionOf } = require('../billing/service');
 
 const SESSION_DAYS = 30;
 const INVITATION_DAYS = 7;
@@ -31,7 +32,8 @@ async function findSession(db, token) {
   const r = await db.query(
     `select u.id, u.email, u.name, u.role,
             o.id as org_id, o.siren as org_siren, o.name as org_name, o.profile as org_profile,
-            o.logo_hash as org_logo_hash
+            o.logo_hash as org_logo_hash,
+            to_jsonb(o) as org_row
      from sessions s
      join users u on u.id = s.user_id
      join organizations o on o.id = u.organization_id
@@ -53,6 +55,8 @@ async function findSession(db, token) {
       name: row.org_name,
       profile: row.org_profile || {},
       logoHash: row.org_logo_hash || null,
+      // to_jsonb : la session reste lisible même avant la mise à jour du schéma
+      subscription: subscriptionOf(row.org_row || {}),
     },
   };
 }

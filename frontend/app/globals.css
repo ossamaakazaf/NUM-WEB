@@ -2416,3 +2416,22 @@ label.nw-btn { cursor: pointer; }
   .nw-tdb-graph { padding-left: 44px; }
   .nw-tdb-axe, .nw-tdb-vide { left: 44px; }
 }
+
+/* ===== Abonnements (Stripe) */
+button.nw-offre-cta { width: 100%; font: inherit; font-weight: 700; cursor: pointer; }
+button.nw-offre-cta:disabled { opacity: .7; cursor: progress; transform: none; }
+.nw-offre-cta.actuelle { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+.nw-offres-bandeau { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; max-width: 760px; margin: 0 auto 18px; text-align: center; }
+.nw-abo { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.nw-abo-offre { font-weight: 800; font-size: 17px; color: #0f172a; }
+.nw-abo-ligne { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 14px; }
+.nw-abo-statut { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid transparent; }
+.nw-abo-statut.ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.nw-abo-statut.alerte { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+.nw-abo-statut.erreur { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.nw-abo-statut.neutre { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+.nw-tdb-abo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 16px; border-radius: 14px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; text-decoration: none; }
+.nw-tdb-abo.alerte { border-color: #fed7aa; background: #fff7ed; color: #9a3412; }
+.nw-tdb-abo strong { display: block; font-size: 15px; }
+.nw-tdb-abo span { font-size: 13.5px; }
+.nw-tdb-abo em { font-style: normal; font-weight: 700; white-space: nowrap; }

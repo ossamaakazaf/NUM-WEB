@@ -13,6 +13,20 @@ const STATEMENTS = [
    )`,
   `alter table organizations add column if not exists logo_hash char(64) references logos(hash)`,
   `alter table logos enable row level security`,
+  // Abonnements Stripe
+  `alter table organizations add column if not exists stripe_customer_id text unique`,
+  `alter table organizations add column if not exists stripe_subscription_id text`,
+  `alter table organizations add column if not exists plan text`,
+  `alter table organizations add column if not exists plan_periode text`,
+  `alter table organizations add column if not exists subscription_status text`,
+  `alter table organizations add column if not exists current_period_end timestamptz`,
+  `alter table organizations add column if not exists cancel_at_period_end boolean not null default false`,
+  `create table if not exists app_settings (
+     key text primary key,
+     value text not null,
+     updated_at timestamptz not null default now()
+   )`,
+  `alter table app_settings enable row level security`,
 ];
 
 async function applySchemaUpdates(pool) {

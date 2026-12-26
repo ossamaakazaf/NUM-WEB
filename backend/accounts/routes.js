@@ -5,6 +5,7 @@
 // (rôle owner) et invite ensuite ses collaborateurs (rôle member).
 
 const express = require('express');
+const { subscriptionOf } = require('../billing/service');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { celebrate, Joi } = require('celebrate');
@@ -86,6 +87,9 @@ function publicOrganization(organization) {
     seller: sellerOf(organization),
     // Empreinte du logo : sert aussi à rafraîchir l'image quand il change
     logo: organization.logoHash || organization.logo_hash || null,
+    subscription:
+      organization.subscription ||
+      subscriptionOf(organization.plan !== undefined ? organization : {}),
   };
 }
 

@@ -67,7 +67,7 @@ export async function appelCompte(url, { method = "GET", body } = {}) {
     cache: "no-store",
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && url.startsWith("/api/compte/")) {
+  if (res.status === 401 && (url.startsWith("/api/compte/") || url.startsWith("/api/abonnement/"))) {
     versConnexion();
     throw new Error("Session expirée");
   }

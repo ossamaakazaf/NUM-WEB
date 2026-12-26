@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Container, Kicker, Glass, BtnLink } from "../../components/Ui";
 import { useSession, appelCompte, rafraichirSession, deconnecter } from "../../lib/compte";
 import { dateFr } from "../../lib/factures";
+import { OFFRES_NOMS, STATUTS, ouvrirPortail } from "../../lib/abonnement";
 
 const ROLES = { owner: "Administrateur", member: "Collaborateur" };
 const adresseVide = { line1: "", line2: "", postalCode: "", city: "", country: "FR" };
@@ -425,6 +426,102 @@ function Equipe({ user }) {
   );
 }
 
+// Abonnement de l'entreprise : offre, statut, échéance ; gestion via le portail Stripe
+function Abonnement({ organization, modifiable }) {
+  const params = useSearchParams();
+  const [executer, retour] = useRetour();
+  const [attente, setAttente] = useState(false);
+  const [confirme, setConfirme] = useState(false);
+  const sessionId = params.get("abonnement") === "ok" ? params.get("session_id") : null;
+
+  // Retour de la page de paiement : on enregistre l'abonnement sans attendre Stripe,
+  // puis on retire l'identifiant du paiement de l'adresse
+  useEffect(() => {
+    if (!sessionId) return;
+    appelCompte("/api/abonnement/sync", { method: "POST", body: { sessionId } })
+      .then(() => rafraichirSession())
+      .catch(() => {})
+      .finally(() => {
+        setConfirme(true);
+        window.history.replaceState(null, "", "/compte#abonnement");
+      });
+  }, [sessionId]);
+
+  const a = organization.subscription || {};
+  const statut = STATUTS[a.status];
+  const aGerer = a.plan && a.status && a.status !== "incomplete_expired";
+
+  function gerer() {
+    setAttente(true);
+    executer(ouvrirPortail).finally(() => setAttente(false));
+  }
+
+  return (
+    <Glass id="abonnement" style={{ padding: 16, scrollMarginTop: 90 }}>
+      <div className="nw-h2">Abonnement</div>
+      {confirme && a.active && (
+        <div className="nw-succes" style={{ marginBottom: 12 }}>
+          Merci ! Votre abonnement {OFFRES_NOMS[a.plan] || ""} est actif. Vos factures sont disponibles dans « Gérer mon abonnement ».
+        </div>
+      )}
+      {aGerer ? (
+        <div className="nw-abo">
+          <div>
+            <div className="nw-abo-offre">
+              Offre {OFFRES_NOMS[a.plan] || a.plan}
+              {a.periode && <span className="nw-muted"> · {a.periode === "annuel" ? "facturée chaque année" : "facturée chaque mois"}</span>}
+            </div>
+            <div className="nw-abo-ligne">
+              {statut && <span className={`nw-abo-statut ${statut.ton}`}>{statut.texte}</span>}
+              {a.currentPeriodEnd && a.status !== "canceled" && (
+                <span className="nw-muted">
+                  {a.cancelAtPeriodEnd ? "Se termine le " : "Prochain renouvellement le "}
+                  {dateFr(a.currentPeriodEnd)}
+                </span>
+              )}
+            </div>
+            {a.status === "past_due" && (
+              <div className="nw-erreur" style={{ marginTop: 10 }}>
+                Le dernier paiement n’est pas passé. Mettez à jour votre moyen de paiement pour garder l’accès.
+              </div>
+            )}
+          </div>
+          <div className="nw-actions">
+            {a.status === "canceled" ? (
+              <BtnLink href="/abonnements">Choisir une offre →</BtnLink>
+            ) : modifiable ? (
+              <button type="button" className="nw-btn nw-btn-primaire" onClick={gerer} disabled={attente}>
+                {attente ? "Ouverture…" : "Gérer mon abonnement"}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <div className="nw-abo">
+          <div className="nw-muted">
+            {sessionId && !confirme
+              ? "Enregistrement de votre paiement…"
+              : confirme
+              ? "Votre paiement est en cours de validation par Stripe : actualisez la page dans un instant."
+              : "Aucun abonnement pour le moment. Choisissez l’offre qui correspond à votre entreprise."}
+          </div>
+          <div className="nw-actions">
+            <BtnLink href="/abonnements">Voir les offres →</BtnLink>
+          </div>
+        </div>
+      )}
+      {aGerer && modifiable && a.status !== "canceled" && (
+        <p className="nw-muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
+          Depuis « Gérer mon abonnement » : changer d’offre ou de période, mettre à jour la carte, télécharger vos
+          factures ou résilier. Paiement sécurisé par Stripe.
+        </p>
+      )}
+      {!modifiable && <p className="nw-muted" style={{ fontSize: 13, margin: "10px 0 0" }}>Seul l’administrateur du compte gère l’abonnement.</p>}
+      {retour}
+    </Glass>
+  );
+}
+
 function Bienvenue() {
   if (useSearchParams().get("bienvenue") !== "1") return null;
   return (
@@ -456,6 +553,9 @@ export default function ComptePage() {
               organization={session.organization}
               modifiable={session.user.role === "owner"}
             />
+            <Suspense fallback={null}>
+              <Abonnement organization={session.organization} modifiable={session.user.role === "owner"} />
+            </Suspense>
             <div className="nw-grid2">
               <Profil user={session.user} />
               <MotDePasse />

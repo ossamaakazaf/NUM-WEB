@@ -67,6 +67,33 @@ let server;
       console.log(`Serveur NUMÉWEB lancé sur http://localhost:${PORT}`);
       console.log(`[mail] e-mails ${mailStatus()}`);
     });
+
+    // Abonnements : webhook Stripe créé automatiquement vers ce serveur
+    const billing = app.locals.billing;
+    if (!billing.enabled) {
+      console.log(
+        '[stripe] paiement en ligne désactivé (STRIPE_SECRET_KEY absente)',
+      );
+    } else {
+      const base = process.env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL;
+      billing
+        .ensureWebhook(base)
+        .then((w) => {
+          if (w)
+            console.log(
+              `[stripe] webhook ${w.created ? 'créé' : 'prêt'} : ${w.url}`,
+            );
+          else if (!process.env.STRIPE_WEBHOOK_SECRET)
+            console.log(
+              '[stripe] adresse publique inconnue : définir BACKEND_URL pour créer le webhook',
+            );
+          else
+            console.log('[stripe] webhook configuré par STRIPE_WEBHOOK_SECRET');
+        })
+        .catch((e) =>
+          console.error('[stripe] création du webhook impossible :', e.message),
+        );
+    }
   } catch (e) {
     console.error('Startup error (DB IPv4):', e);
     process.exit(1);

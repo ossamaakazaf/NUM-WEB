@@ -187,3 +187,20 @@ create table if not exists logos (
 );
 alter table organizations add column if not exists logo_hash char(64) references logos(hash);
 alter table logos enable row level security;
+
+-- ===== Abonnements Stripe
+alter table organizations add column if not exists stripe_customer_id text unique;
+alter table organizations add column if not exists stripe_subscription_id text;
+alter table organizations add column if not exists plan text;            -- essentiel | pro | premium
+alter table organizations add column if not exists plan_periode text;    -- mensuel | annuel
+alter table organizations add column if not exists subscription_status text; -- statut Stripe
+alter table organizations add column if not exists current_period_end timestamptz;
+alter table organizations add column if not exists cancel_at_period_end boolean not null default false;
+
+-- Réglages internes (secret du webhook Stripe créé automatiquement)
+create table if not exists app_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+alter table app_settings enable row level security;

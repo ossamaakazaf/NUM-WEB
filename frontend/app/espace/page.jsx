@@ -178,6 +178,7 @@ export default function EspacePage() {
   const ficheIncomplete = org && (!org.logo || !fiche.address?.line1);
   const alertes = resume ? alertesCamille(resume) : [];
   const prenom = session?.user?.name?.split(" ")[0];
+  const abo = org?.subscription;
 
   return (
     <main>
@@ -203,6 +204,25 @@ export default function EspacePage() {
             </button>
           </div>
         </div>
+
+        {abo && !abo.active && (
+          <Link href="/abonnements" className="nw-tdb-abo">
+            <span>
+              <strong>{abo.status === "canceled" ? "Votre abonnement est terminé" : "Activez votre abonnement NUMÉWEB"}</strong>
+              <span>Essentiel dès 24 € HT/mois ou Pro avec les 22 collaborateurs IA. Paiement sécurisé par Stripe.</span>
+            </span>
+            <em>Voir les offres →</em>
+          </Link>
+        )}
+        {abo?.status === "past_due" && (
+          <Link href="/compte#abonnement" className="nw-tdb-abo alerte">
+            <span>
+              <strong>Le dernier paiement de votre abonnement n’est pas passé</strong>
+              <span>Mettez à jour votre moyen de paiement pour garder l’accès à NUMÉWEB.</span>
+            </span>
+            <em>Régulariser →</em>
+          </Link>
+        )}
 
         {ficheIncomplete && (
           <Link href="/compte" className="nw-tdb-rappel">

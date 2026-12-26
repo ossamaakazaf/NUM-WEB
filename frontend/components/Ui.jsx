@@ -29,9 +29,10 @@ export function Kicker({ children }) {
 }
 
 // Bloc bleu clair : la carte de base du site.
-export function Glass({ children, style, hover }) {
+export function Glass({ children, style, hover, id }) {
   return (
     <div
+      id={id}
       className={hover ? "nw-glass nw-lift" : "nw-glass"}
       style={{
         borderRadius: 20,
