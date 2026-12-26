@@ -9,13 +9,7 @@ const { subscriptionOf } = require('../billing/service');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { celebrate, Joi } = require('celebrate');
-const {
-  siren,
-  siret,
-  address,
-  vatNumber,
-  enFrancais,
-} = require('../invoicing/schema');
+const { siren, siret, address, vatNumber } = require('../invoicing/schema');
 const {
   hashPassword,
   verifyPassword,
@@ -57,7 +51,7 @@ const personName = Joi.string().trim().min(1).max(100);
 // Fiche de l'entreprise, reprise comme « vendeur » sur ses factures.
 // Le SIREN n'en fait pas partie : il est fixé à l'inscription.
 const profileSchema = Joi.object({
-  name: Joi.string().trim().min(1).max(200).required(),
+  name: Joi.string().trim().min(1).max(200).required().label('Raison sociale'),
   siret: siret.allow(null),
   vatNumber: vatNumber.allow(null),
   address: address.allow(null),
@@ -65,7 +59,7 @@ const profileSchema = Joi.object({
   legalForm: Joi.string().trim().max(50).allow(null),
   shareCapital: Joi.number().min(0).allow(null),
   rcs: Joi.string().trim().max(100).allow(null),
-}).error(enFrancais);
+});
 
 const idParam = celebrate({
   params: Joi.object({ id: Joi.number().integer().min(1).required() }),
@@ -139,7 +133,8 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
     keyGenerator: clientIp,
     message: {
       ok: false,
-      error: 'Trop de tentatives : réessayez dans quelques minutes',
+      error:
+        'Trop de tentatives en peu de temps. Patientez quelques minutes avant de réessayer.',
     },
   });
 
@@ -192,9 +187,10 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           expected &&
           !sameSecret(req.body.registrationCode || '', expected)
         ) {
-          return res
-            .status(403)
-            .json({ ok: false, error: 'Code d’inscription invalide' });
+          return res.status(403).json({
+            ok: false,
+            error: 'Le code d’inscription saisi n’est pas valide.',
+          });
         }
         const { name, company } = req.body;
         const passwordHash = await hashPassword(req.body.password);
@@ -209,7 +205,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           if (!org.rows[0]) {
             return {
               error:
-                'Cette entreprise a déjà un compte NUMÉWEB : demandez une invitation à son administrateur',
+                'Cette entreprise a déjà un compte NUMÉWEB. Demandez une invitation à son administrateur.',
             };
           }
           const user = await db.query(
@@ -220,7 +216,10 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
             [org.rows[0].id, req.body.email, name, passwordHash],
           );
           if (!user.rows[0]) {
-            return { error: 'Un compte existe déjà avec cette adresse e-mail' };
+            return {
+              error:
+                'Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou utilisez « Mot de passe oublié ».',
+            };
           }
           const session = await createSession(db, user.rows[0].id);
           return { org: org.rows[0], user: user.rows[0], session };
@@ -266,9 +265,10 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           ? await verifyPassword(req.body.password, user.password_hash)
           : await verifyAgainstDummy(req.body.password);
         if (!valid) {
-          return res
-            .status(401)
-            .json({ ok: false, error: 'E-mail ou mot de passe incorrect' });
+          return res.status(401).json({
+            ok: false,
+            error: 'L’adresse e-mail ou le mot de passe est incorrect.',
+          });
         }
         const session = await createSession(getPool(), user.id);
         await getPool().query(
@@ -310,7 +310,8 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         if (!inv) {
           return res.status(404).json({
             ok: false,
-            error: 'Invitation introuvable, déjà utilisée ou expirée',
+            error:
+              'Cette invitation n’est plus valable : elle a déjà été utilisée ou elle a expiré. Demandez-en une nouvelle à l’administrateur.',
           });
         }
         res.json({
@@ -341,7 +342,8 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           if (!inv) {
             return {
               status: 404,
-              error: 'Invitation introuvable, déjà utilisée ou expirée',
+              error:
+                'Cette invitation n’est plus valable : elle a déjà été utilisée ou elle a expiré. Demandez-en une nouvelle à l’administrateur.',
             };
           }
           const user = await db.query(
@@ -360,7 +362,8 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           if (!user.rows[0]) {
             return {
               status: 409,
-              error: 'Un compte existe déjà avec cette adresse e-mail',
+              error:
+                'Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou utilisez « Mot de passe oublié ».',
             };
           }
           await db.query(
@@ -471,7 +474,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           if (!userId) {
             return {
               error:
-                'Lien invalide ou expiré : refaites une demande de réinitialisation',
+                'Ce lien n’est plus valable : il a déjà servi ou il a expiré. Refaites une demande de réinitialisation du mot de passe.',
             };
           }
           await db.query(
@@ -559,9 +562,10 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           r.rows[0]?.password_hash,
         );
         if (!ok) {
-          return res
-            .status(400)
-            .json({ ok: false, error: 'Mot de passe actuel incorrect' });
+          return res.status(400).json({
+            ok: false,
+            error: 'Le mot de passe actuel est incorrect.',
+          });
         }
         await getPool().query(
           'update users set password_hash = $2 where id = $1',
@@ -592,7 +596,8 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         ) {
           return res.status(400).json({
             ok: false,
-            error: 'Le SIRET doit commencer par le SIREN de l’entreprise',
+            error:
+              'Le SIRET doit commencer par les 9 chiffres du SIREN de votre entreprise.',
           });
         }
         const r = await getPool().query(
@@ -613,7 +618,10 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
     try {
       const logo = await loadLogo(getPool(), req.organization.logoHash);
       if (!logo)
-        return res.status(404).json({ ok: false, error: 'Aucun logo' });
+        return res.status(404).json({
+          ok: false,
+          error: 'Votre entreprise n’a pas encore de logo.',
+        });
       res
         .type(logo.mime)
         .set('Cache-Control', 'private, max-age=86400')
@@ -636,13 +644,14 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         if (!mime) {
           return res.status(400).json({
             ok: false,
-            error: 'Le logo doit être une image PNG ou JPEG',
+            error: 'Le logo doit être une image au format PNG ou JPEG.',
           });
         }
         if (buf.length > LOGO_MAX_BYTES) {
           return res.status(400).json({
             ok: false,
-            error: 'Le logo ne doit pas dépasser 500 Ko',
+            error:
+              'Le logo ne doit pas dépasser 500 Ko. Choisissez une image plus légère.',
           });
         }
         if (!(await checkLogoForPdf(buf, mime))) {
@@ -705,7 +714,8 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         if (Number(req.params.id) === req.user.id) {
           return res.status(409).json({
             ok: false,
-            error: 'Vous ne pouvez pas retirer votre propre compte',
+            error:
+              'Vous ne pouvez pas retirer votre propre compte de l’équipe.',
           });
         }
         const r = await getPool().query(
@@ -713,9 +723,10 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           [req.params.id, req.organization.id],
         );
         if (!r.rows[0]) {
-          return res
-            .status(404)
-            .json({ ok: false, error: 'Membre introuvable' });
+          return res.status(404).json({
+            ok: false,
+            error: 'Ce membre ne fait plus partie de l’équipe.',
+          });
         }
         res.json({ ok: true });
       } catch (err) {
@@ -761,7 +772,8 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         if (exists.rows[0]) {
           return res.status(409).json({
             ok: false,
-            error: 'Un compte existe déjà avec cette adresse e-mail',
+            error:
+              'Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou utilisez « Mot de passe oublié ».',
           });
         }
         const token = newToken();

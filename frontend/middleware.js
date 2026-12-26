@@ -9,7 +9,7 @@ export function middleware(req) {
   if (looksLikeToken(req.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
 
   if (req.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.json({ ok: false, error: "Connexion requise" }, { status: 401 });
+    return NextResponse.json({ ok: false, error: "Connectez-vous pour accéder à cette page." }, { status: 401 });
   }
   const url = req.nextUrl.clone();
   url.pathname = "/connexion";

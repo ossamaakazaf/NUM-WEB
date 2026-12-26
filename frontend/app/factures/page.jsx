@@ -145,7 +145,7 @@ export default function FacturesPage() {
                 {factures.map((f) => (
                   <tr key={f.id} className="nw-clic" onClick={() => router.push(`/factures/${f.id}`)}>
                     <td style={{ fontWeight: 800 }}>{f.number || "Brouillon"}</td>
-                    <td>{onglet === "incoming" ? f.seller?.name : f.buyer?.name}</td>
+                    <td translate="no">{onglet === "incoming" ? f.seller?.name : f.buyer?.name}</td>
                     <td>{dateFr(f.issueDate)}</td>
                     <td>{dateFr(f.dueDate)}</td>
                     <td className="nw-num">{euros(f.totalTtc)}</td>

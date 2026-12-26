@@ -6,6 +6,7 @@ import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
 import { api, euros, CATEGORIES, TAUX_TVA, CLE_BROUILLON, normaliserTva, tvaDepuisSiren } from "../../../lib/factures";
 import { useSession, appelCompte, rafraichirSession, versConnexion } from "../../../lib/compte";
 import Apercu from "../../../components/factures/Apercu";
+import { lireErreur, requete } from "../../../lib/erreurs";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const dansJours = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -201,7 +202,7 @@ export default function NouvelleFacturePage() {
     setErreur("");
     setEnvoi(true);
     try {
-      const res = await fetch("/api/factures/invoices/preview.pdf", {
+      const res = await requete("/api/factures/invoices/preview.pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(corpsFacture()),
@@ -209,7 +210,7 @@ export default function NouvelleFacturePage() {
       if (res.status === 401) return versConnexion();
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data?.validation?.body?.message || data?.error || `Erreur ${res.status}`);
+        throw new Error(lireErreur(data, res.status));
       }
       setApercu(URL.createObjectURL(await res.blob()));
     } catch (e) {

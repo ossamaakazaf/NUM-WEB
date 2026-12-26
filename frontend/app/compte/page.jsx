@@ -113,7 +113,7 @@ function lireFichier(fichier) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(r.result);
-    r.onerror = () => reject(new Error("Fichier illisible"));
+    r.onerror = () => reject(new Error("Ce fichier ne peut pas être lu : choisissez une autre image."));
     r.readAsDataURL(fichier);
   });
 }
@@ -345,7 +345,7 @@ function Equipe({ user }) {
         <tbody>
           {membres.map((m) => (
             <tr key={m.id}>
-              <td>{m.name}{m.id === user.id && <span className="nw-muted"> (vous)</span>}</td>
+              <td><span translate="no">{m.name}</span>{m.id === user.id && <span className="nw-muted"> (vous)</span>}</td>
               <td>{m.email}</td>
               <td>{ROLES[m.role]}</td>
               <td>{m.lastLoginAt ? dateFr(m.lastLoginAt) : "—"}</td>

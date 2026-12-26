@@ -403,6 +403,11 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 .nw-footer a.nw-logo { display: flex; color: var(--nw-text); }
 .nw-footer a.nw-logo:hover { transform: none; }
 .nw-footer-bas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   max-width: 1200px;
   margin: 0 auto;
   padding: 16px 20px 28px;
@@ -2435,3 +2440,10 @@ button.nw-offre-cta:disabled { opacity: .7; cursor: progress; transform: none; }
 .nw-tdb-abo strong { display: block; font-size: 15px; }
 .nw-tdb-abo span { font-size: 13.5px; }
 .nw-tdb-abo em { font-style: normal; font-weight: 700; white-space: nowrap; }
+
+/* ===== Traduction automatique */
+html.nw-trad-attente body { opacity: 0; }
+body { transition: opacity .15s ease; }
+.nw-langue { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
+.nw-langue select { border: 1px solid #dbe3ef; border-radius: 8px; background: #fff; color: #0f172a; font: inherit; padding: 4px 8px; cursor: pointer; }
+html[dir="rtl"] body { text-align: right; }

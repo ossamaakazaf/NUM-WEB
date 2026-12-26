@@ -15,9 +15,10 @@ function createRequireAuth({ getPool }) {
       const token = bearerToken(req);
       const session = token ? await findSession(getPool(), token) : null;
       if (!session) {
-        return res
-          .status(401)
-          .json({ ok: false, error: 'Session absente ou expirée' });
+        return res.status(401).json({
+          ok: false,
+          error: 'Votre session a expiré. Reconnectez-vous pour continuer.',
+        });
       }
       req.token = token;
       req.user = session.user;
@@ -33,7 +34,8 @@ function requireOwner(req, res, next) {
   if (req.user?.role !== 'owner') {
     return res.status(403).json({
       ok: false,
-      error: 'Réservé à l’administrateur du compte de l’entreprise',
+      error:
+        'Cette action est réservée à l’administrateur du compte de votre entreprise.',
     });
   }
   next();

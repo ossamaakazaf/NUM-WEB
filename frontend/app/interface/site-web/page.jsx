@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Container, Kicker, Glass, PrimaryBtnLink, BtnLink } from "../../../components/Ui";
 import SiteRenderer from "../../../components/site-builder/SiteRenderer";
+import { lireErreur, requete } from "../../../lib/erreurs";
 
 function dupliquerConfiguration(configuration) {
   return JSON.parse(JSON.stringify(configuration));
@@ -43,7 +44,7 @@ export default function PageCreationSite() {
       setErreur("");
       setPageIndex(0);
 
-      const res = await fetch("/api/generer-site", {
+      const res = await requete("/api/generer-site", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -51,18 +52,16 @@ export default function PageCreationSite() {
         body: JSON.stringify({ prompt: texte }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        console.error("Erreur API :", data);
-        setErreur(data?.details || data?.error || "Erreur lors de la génération du site.");
+        setErreur(lireErreur(data, res.status));
         return;
       }
 
       setConfiguration(data.configuration);
     } catch (err) {
-      console.error("Erreur fetch :", err);
-      setErreur("Erreur serveur.");
+      setErreur(err.message || "La création du site n’a pas abouti. Réessayez dans un instant.");
     } finally {
       setChargement(false);
     }
@@ -348,11 +347,13 @@ export default function PageCreationSite() {
               </div>
 
               {configuration ? (
+                <div translate="no">
                 <SiteRenderer
                   configuration={configuration}
                   pageIndex={pageIndex}
                   onPageChange={setPageIndex}
                 />
+                </div>
               ) : (
                 <div
                   style={{

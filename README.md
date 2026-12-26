@@ -50,6 +50,13 @@ plateforme, ajouter un adaptateur dans `backend/einvoicing/platforms/` (interfac
   (`X-Client-IP`) ; les essais de mot de passe sont aussi limités par compte.
 - E-mails envoyés par Resend (`backend/mail/`) si `RESEND_API_KEY` est renseignée. Sans clé,
   l'administrateur transmet le lien d'invitation lui-même et « mot de passe oublié » est désactivé.
+- Site traduit automatiquement dans la langue du navigateur du visiteur (ou celle choisie dans
+  le pied de page) : `frontend/components/Traduction.jsx` relève les textes affichés, le backend
+  (`backend/translate/`) les traduit une fois avec OpenAI et les garde en base (`translations`).
+  Les données des clients (noms, factures…) sont marquées `translate="no"`. Sans
+  `OPENAI_API_KEY` côté backend, le site reste en français.
+- Messages d'erreur rédigés en phrases (`backend/validation-messages.js`, `frontend/lib/erreurs.js`),
+  sans code ni message technique ; ils sont traduits comme le reste du site.
 - Abonnements payés en ligne avec Stripe (`backend/billing/`) si `STRIPE_SECRET_KEY` est
   renseignée. Produits, prix (Essentiel, Pro ; mensuel, annuel), TVA 20 %, portail client et
   webhook sont créés automatiquement ; le secret du webhook est gardé en base (`app_settings`).
@@ -66,6 +73,7 @@ Dans cet ordre (le nouveau code a besoin des nouvelles tables) :
    - ajouter `APP_URL` (ex. `https://numeweb.com`) ;
    - pour les e-mails : `RESEND_API_KEY` et `MAIL_FROM` (domaine vérifié chez Resend) ;
    - pour les abonnements : `STRIPE_SECRET_KEY` (clé secrète Stripe, `sk_test_…` pour essayer) ;
+   - pour la traduction automatique du site : `OPENAI_API_KEY` (la même clé que sur Vercel) ;
    - supprimer `INVOICING_API_KEY`.
 3. **Vercel (frontend)** → Settings → Environment Variables : supprimer `INVOICING_API_KEY` et
    `NUMEWEB_ACCESS_CODE` ; vérifier `NUMEWEB_API_URL` (adresse du backend).

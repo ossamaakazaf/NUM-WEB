@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { NAVIGATION } from "../lib/navigation";
 import { SERVICES } from "../lib/services";
+import ChoixLangue from "./ChoixLangue";
 
 export default function Footer() {
   const plateforme = NAVIGATION.find((n) => n.label === "Plateforme")?.enfants || [];
@@ -11,7 +12,7 @@ export default function Footer() {
         <div>
           <Link href="/" className="nw-logo" style={{ marginBottom: 12, padding: 0 }}>
             <Image src="/logo-numeweb.png" alt="" width={30} height={30} style={{ width: 30, height: 30 }} />
-            <span>NUMÉWEB</span>
+            <span translate="no">NUMÉWEB</span>
           </Link>
           <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.6, maxWidth: 320 }}>
             La plateforme de collaborateurs IA pour les entreprises : communication, marketing, ventes, site web et
@@ -41,7 +42,10 @@ export default function Footer() {
           <Link href="/connexion">Connexion</Link>
         </div>
       </div>
-      <div className="nw-footer-bas">© {new Date().getFullYear()} NUMÉWEB. Tous droits réservés.</div>
+      <div className="nw-footer-bas">
+        <span>© {new Date().getFullYear()} NUMÉWEB. Tous droits réservés.</span>
+        <ChoixLangue />
+      </div>
     </footer>
   );
 }

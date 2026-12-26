@@ -179,7 +179,9 @@ function headerTax(invoice, v) {
  */
 function buildCiiXml(invoice) {
   if (!invoice.number)
-    throw new Error('La facture doit être émise (numéro attribué)');
+    throw new Error(
+      'La facture doit être émise (avec un numéro) avant cette opération.',
+    );
   const cur = invoice.currency || 'EUR';
   const hasStandardRate = invoice.vatBreakdown.some((v) => Number(v.rate) > 0);
 

@@ -63,6 +63,6 @@ export async function relay(req, path) {
     if (res.status === 401) headers.append("Set-Cookie", clearSessionCookie());
     return new Response(res.body, { status: res.status, headers });
   } catch {
-    return Response.json({ ok: false, error: "Le serveur NUMÉWEB est injoignable." }, { status: 502 });
+    return Response.json({ ok: false, error: "Le service NUMÉWEB est momentanément indisponible. Réessayez dans quelques instants." }, { status: 502 });
   }
 }

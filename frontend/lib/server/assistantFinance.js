@@ -20,7 +20,7 @@ export async function toutesLesFactures() {
     const items = [];
     for (let offset = 0; offset < 2000; offset += 100) {
       const l = await backendJson(`/invoices?limit=100&offset=${offset}&direction=${sens}`);
-      if (!l.ok) throw new Error(l.data?.error || "Serveur de facturation indisponible");
+      if (!l.ok) throw new Error(l.data?.error || "Les données de facturation sont momentanément indisponibles.");
       items.push(...l.data.items);
       if (l.data.items.length < 100) break;
     }

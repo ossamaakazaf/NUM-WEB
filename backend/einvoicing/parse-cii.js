@@ -45,7 +45,10 @@ function party(p = {}) {
 function parseCii(xml) {
   const doc = parser.parse(xml);
   const root = doc.CrossIndustryInvoice;
-  if (!root) throw new Error('Ce fichier n’est pas une facture CII');
+  if (!root)
+    throw new Error(
+      'Ce fichier n’est pas une facture électronique au format CII.',
+    );
 
   const header = root.ExchangedDocument || {};
   const tx = root.SupplyChainTradeTransaction || {};
@@ -87,7 +90,7 @@ function parseCii(xml) {
   const buyer = party(agreement.BuyerTradeParty);
   if (!number || !seller.siren || totalTtc == null) {
     throw new Error(
-      'Facture incomplète : numéro, SIREN du vendeur ou total manquant',
+      'Cette facture est incomplète : il manque le numéro, le SIREN du vendeur ou le total.',
     );
   }
 

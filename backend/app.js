@@ -6,12 +6,18 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
-const { celebrate, Joi, errors: celebrateErrors } = require('celebrate');
+const { celebrate, Joi } = require('celebrate');
+const { validationErrors } = require('./validation-messages');
 const compression = require('compression');
 const { createInvoicingRouter } = require('./invoicing/routes');
 const { createAccountsRouter } = require('./accounts/routes');
 const { clientIp } = require('./accounts/client-ip');
 const { createBilling, stripeFromEnv } = require('./billing/service');
+const {
+  createTranslationService,
+  translatorFromEnv,
+} = require('./translate/service');
+const { createTranslateRouter } = require('./translate/routes');
 const {
   createBillingRouter,
   createBillingWebhook,
@@ -21,7 +27,7 @@ const {
   createEReportingRouter,
 } = require('./einvoicing/routes');
 
-function createApp({ getPool, mailer, billing }) {
+function createApp({ getPool, mailer, billing, translator }) {
   const app = express();
   const abonnements =
     billing || createBilling({ stripe: stripeFromEnv(), getPool });
@@ -61,6 +67,11 @@ function createApp({ getPool, mailer, billing }) {
       standardHeaders: true,
       legacyHeaders: false,
       keyGenerator: clientIp,
+      message: {
+        ok: false,
+        error:
+          'Trop de demandes en peu de temps. Patientez une minute puis réessayez.',
+      },
     }),
   );
 
@@ -128,7 +139,9 @@ function createApp({ getPool, mailer, billing }) {
       res.json({ ok: true, now: r.rows[0].now });
     } catch (err) {
       console.error('[db-ping]', err);
-      res.status(500).json({ ok: false, error: err.message });
+      res
+        .status(500)
+        .json({ ok: false, error: 'La base de données ne répond pas.' });
     }
   });
 
@@ -140,24 +153,58 @@ function createApp({ getPool, mailer, billing }) {
   app.use('/api/v1/platform', createPlatformRouter({ getPool }));
   app.use('/api/v1/ereporting', createEReportingRouter({ getPool }));
 
+  // ===== Traduction automatique du site
+  app.use(
+    '/api/v1/translate',
+    createTranslateRouter({
+      translation: createTranslationService({
+        getPool,
+        translator: translator === undefined ? translatorFromEnv() : translator,
+      }),
+    }),
+  );
+
   // ===== Abonnements (Stripe)
   app.use(
     '/api/v1/billing',
     createBillingRouter({ getPool, billing: abonnements }),
   );
 
-  // ===== Celebrate errors AVANT 404
-  app.use(celebrateErrors());
+  // ===== Erreurs de validation (phrases lisibles) AVANT 404
+  app.use(validationErrors());
 
   // ===== 404 final
-  app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+  app.use((_req, res) =>
+    res.status(404).json({
+      ok: false,
+      error: 'Cette adresse n’existe pas sur le serveur NUMÉWEB.',
+    }),
+  );
 
-  // ===== Error handler global
+  // ===== Error handler global : jamais de message technique pour le visiteur
   app.use((err, _req, res, _next) => {
-    console.error('[error]', err);
-    res
-      .status(err.status || 500)
-      .json({ ok: false, error: err.message || 'Internal Server Error' });
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({
+        ok: false,
+        error:
+          'La demande envoyée est illisible. Rechargez la page puis réessayez.',
+      });
+    }
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({
+        ok: false,
+        error: 'Le contenu envoyé est trop volumineux.',
+      });
+    }
+    const status = err.status || err.statusCode || 500;
+    if (status >= 500) console.error('[error]', err);
+    res.status(status).json({
+      ok: false,
+      error:
+        (status < 500 || err.expose) && err.message
+          ? err.message
+          : 'Une erreur est survenue de notre côté. Réessayez dans quelques instants ; si le problème continue, écrivez-nous à contact@numeweb.com.',
+    });
   });
 
   return app;
