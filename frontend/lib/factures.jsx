@@ -24,6 +24,22 @@ export async function api(path, { method = "GET", body } = {}) {
 export const euros = (n) =>
   Number(n || 0).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
+// N° de TVA intracommunautaire français calculé à partir du SIREN : FR + clé + SIREN
+export const tvaDepuisSiren = (siren) => {
+  const s = String(siren || "").replace(/\D/g, "");
+  if (s.length !== 9) return null;
+  const cle = (12 + 3 * (Number(s) % 97)) % 97;
+  return `FR${String(cle).padStart(2, "0")}${s}`;
+};
+
+// Remet en forme un n° de TVA saisi : un SIREN (9 chiffres) devient le n° FR complet
+export const normaliserTva = (v) => {
+  const brut = String(v || "").replace(/[\s.-]/g, "").toUpperCase();
+  if (/^\d{9}$/.test(brut)) return tvaDepuisSiren(brut);
+  if (/^\d{11}$/.test(brut)) return `FR${brut}`;
+  return brut;
+};
+
 export const dateFr = (v) => (v ? new Date(v).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : "—");
 
 export const CATEGORIES = {

@@ -9,7 +9,13 @@ const { subscriptionOf } = require('../billing/service');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { celebrate, Joi } = require('celebrate');
-const { siren, siret, address } = require('../invoicing/schema');
+const {
+  siren,
+  siret,
+  address,
+  vatNumber,
+  enFrancais,
+} = require('../invoicing/schema');
 const {
   hashPassword,
   verifyPassword,
@@ -53,17 +59,13 @@ const personName = Joi.string().trim().min(1).max(100);
 const profileSchema = Joi.object({
   name: Joi.string().trim().min(1).max(200).required(),
   siret: siret.allow(null),
-  vatNumber: Joi.string()
-    .replace(/\s/g, '')
-    .uppercase()
-    .pattern(/^[A-Z]{2}[0-9A-Z]{2,13}$/)
-    .allow(null),
+  vatNumber: vatNumber.allow(null),
   address: address.allow(null),
   email: Joi.string().email().allow(null),
   legalForm: Joi.string().trim().max(50).allow(null),
   shareCapital: Joi.number().min(0).allow(null),
   rcs: Joi.string().trim().max(100).allow(null),
-});
+}).error(enFrancais);
 
 const idParam = celebrate({
   params: Joi.object({ id: Joi.number().integer().min(1).required() }),
