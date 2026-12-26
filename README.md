@@ -50,6 +50,10 @@ plateforme, ajouter un adaptateur dans `backend/einvoicing/platforms/` (interfac
   (`X-Client-IP`) ; les essais de mot de passe sont aussi limités par compte.
 - E-mails envoyés par Resend (`backend/mail/`) si `RESEND_API_KEY` est renseignée. Sans clé,
   l'administrateur transmet le lien d'invitation lui-même et « mot de passe oublié » est désactivé.
+- Abonnements payés en ligne avec Stripe (`backend/billing/`) si `STRIPE_SECRET_KEY` est
+  renseignée. Produits, prix (Essentiel, Pro ; mensuel, annuel), TVA 20 %, portail client et
+  webhook sont créés automatiquement ; le secret du webhook est gardé en base (`app_settings`).
+  L'adresse du webhook est `RENDER_EXTERNAL_URL` (fournie par Render) ou `BACKEND_URL`.
 
 ## Mise en production
 
@@ -61,6 +65,7 @@ Dans cet ordre (le nouveau code a besoin des nouvelles tables) :
      n'importe qui peut créer le compte d'une entreprise avec son SIREN) ;
    - ajouter `APP_URL` (ex. `https://numeweb.com`) ;
    - pour les e-mails : `RESEND_API_KEY` et `MAIL_FROM` (domaine vérifié chez Resend) ;
+   - pour les abonnements : `STRIPE_SECRET_KEY` (clé secrète Stripe, `sk_test_…` pour essayer) ;
    - supprimer `INVOICING_API_KEY`.
 3. **Vercel (frontend)** → Settings → Environment Variables : supprimer `INVOICING_API_KEY` et
    `NUMEWEB_ACCESS_CODE` ; vérifier `NUMEWEB_API_URL` (adresse du backend).

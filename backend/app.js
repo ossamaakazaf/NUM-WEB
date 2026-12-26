@@ -11,13 +11,21 @@ const compression = require('compression');
 const { createInvoicingRouter } = require('./invoicing/routes');
 const { createAccountsRouter } = require('./accounts/routes');
 const { clientIp } = require('./accounts/client-ip');
+const { createBilling, stripeFromEnv } = require('./billing/service');
+const {
+  createBillingRouter,
+  createBillingWebhook,
+} = require('./billing/routes');
 const {
   createPlatformRouter,
   createEReportingRouter,
 } = require('./einvoicing/routes');
 
-function createApp({ getPool, mailer }) {
+function createApp({ getPool, mailer, billing }) {
   const app = express();
+  const abonnements =
+    billing || createBilling({ stripe: stripeFromEnv(), getPool });
+  app.locals.billing = abonnements;
 
   app.set('trust proxy', 1); // Render est derrière un proxy
 
@@ -37,6 +45,12 @@ function createApp({ getPool, mailer }) {
       origin: (origin, cb) => cb(null, !origin || allowed.includes(origin)),
       credentials: true,
     }),
+  );
+
+  // Webhook Stripe : lit le corps brut, donc avant express.json()
+  app.post(
+    '/api/v1/billing/webhook',
+    ...createBillingWebhook({ billing: abonnements }),
   );
 
   app.use(express.json({ limit: '1mb' }));
@@ -125,6 +139,12 @@ function createApp({ getPool, mailer }) {
   app.use('/api/v1/invoices', createInvoicingRouter({ getPool }));
   app.use('/api/v1/platform', createPlatformRouter({ getPool }));
   app.use('/api/v1/ereporting', createEReportingRouter({ getPool }));
+
+  // ===== Abonnements (Stripe)
+  app.use(
+    '/api/v1/billing',
+    createBillingRouter({ getPool, billing: abonnements }),
+  );
 
   // ===== Celebrate errors AVANT 404
   app.use(celebrateErrors());
