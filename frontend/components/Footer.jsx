@@ -11,7 +11,7 @@ export default function Footer() {
       <div className="nw-footer-inner">
         <div>
           <Link href="/" className="nw-logo" style={{ marginBottom: 12, padding: 0 }}>
-            <LogoNW taille={30} />
+            <LogoNW largeur={40} />
             <span translate="no">NUMEWEB</span>
           </Link>
           <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.6, maxWidth: 320 }}>

@@ -186,7 +186,7 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
   flex-shrink: 0;
   color: var(--nw-text);
 }
-.nw-logo img { width: 34px; height: 34px; object-fit: contain; }
+.nw-logo img { width: 46px; height: auto; object-fit: contain; }
 .nw-nav {
   display: flex;
   align-items: center;
@@ -1925,7 +1925,7 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 .nw-mock-corps { display: grid; grid-template-columns: 200px 1fr; min-height: 400px; }
 .nw-mock-side { border-right: 1px solid #edf1f7; padding: 16px 12px; background: #fbfcfe; }
 .nw-mock-logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; margin-bottom: 18px; padding: 0 6px; }
-.nw-mock-logo img { width: 22px; height: 22px; object-fit: contain; }
+.nw-mock-logo img { width: 30px; height: auto; object-fit: contain; }
 .nw-mock-nav { display: flex; gap: 9px; align-items: center; padding: 8px 10px; border-radius: 9px; font-size: 13px; color: #475569; margin-bottom: 2px; }
 .nw-mock-nav.actif { background: #eaf2ff; color: #1d4ed8; font-weight: 700; }
 .nw-mock-main { padding: 20px 22px; display: grid; gap: 16px; align-content: start; }
@@ -2262,7 +2262,7 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 @media (max-width: 380px) {
   .nw-header-inner { padding: 10px 12px; gap: 8px; }
   .nw-logo { gap: 6px; font-size: 15px; }
-  .nw-logo img { width: 28px; height: 28px; }
+  .nw-logo img { width: 38px; height: auto; }
   .nw-header-actions { gap: 6px; margin-left: auto; }
   .nw-header-actions .nw-cta { padding: 7px 10px; font-size: 13px; }
 }
@@ -2442,50 +2442,37 @@ button.nw-offre-cta:disabled { opacity: .7; cursor: progress; transform: none; }
 .nw-tdb-abo em { font-style: normal; font-weight: 700; white-space: nowrap; }
 
 /* ===== Traduction automatique */
-html.nw-trad-attente body > :not(.nw-intro) { opacity: 0; }
-body > * { transition: opacity .15s ease; }
+html.nw-trad-attente body { opacity: 0; }
+body { transition: opacity .15s ease; }
 .nw-langue { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
 .nw-langue select { border: 1px solid #dbe3ef; border-radius: 8px; background: #fff; color: #0f172a; font: inherit; padding: 4px 8px; cursor: pointer; }
 html[dir="rtl"] body { text-align: right; }
 
 /* ===== Logo et animation d'accueil */
-.nw-logo-nw { display: block; flex-shrink: 0; }
-.nw-intro {
-  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; cursor: pointer;
-  background: radial-gradient(120% 90% at 50% 45%, #0b1a3a 0%, #020617 70%);
-  transition: opacity .5s ease, visibility .5s;
-}
-html.nw-sans-intro .nw-intro { display: none; }
-html.nw-intro-active { overflow: hidden; }
-.nw-intro.sortie { opacity: 0; visibility: hidden; }
-.nw-intro-svg { width: min(92vw, 720px); height: auto; position: relative; transition: transform .5s ease; }
-.nw-intro.sortie .nw-intro-svg { transform: scale(1.06); }
-.nw-intro-lettre { stroke-dasharray: 1; stroke-dashoffset: 1; transform-box: fill-box; transform-origin: center; }
-.nw-intro.anime .nw-intro-lettre,
-.nw-intro.sortie .nw-intro-lettre { animation: nw-trace .6s cubic-bezier(.4,0,.2,1) forwards; animation-delay: calc(var(--i) * 90ms); }
-.nw-intro.anime .nw-intro-autre,
-.nw-intro.sortie .nw-intro-autre {
+.nw-logo-nw { display: block; flex-shrink: 0; height: auto; }
+.nw-hero-marque { margin: 0; }
+.nw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nw-logo-anime { display: block; width: min(100%, 560px); height: auto; margin: 4px auto 6px; cursor: pointer; overflow: visible; }
+.nw-anime-lettre { stroke-dasharray: 1; stroke-dashoffset: 1; transform-box: fill-box; transform-origin: center; }
+.nw-logo-anime.joue .nw-anime-lettre { animation: nw-trace .6s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) forwards; }
+.nw-logo-anime.joue .nw-anime-autre {
   animation: nw-trace .6s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) forwards, nw-efface .4s ease 1150ms forwards;
 }
-.nw-intro-noeud { transform-box: fill-box; transform-origin: center; transform: scale(0); }
-.nw-intro.anime .nw-intro-noeud,
-.nw-intro.sortie .nw-intro-noeud { animation: nw-pop .45s cubic-bezier(.34,1.56,.64,1) 1950ms forwards; }
-.nw-intro-nom { transform-box: fill-box; fill: #e0f2fe; font-weight: 800; font-size: 38px; letter-spacing: .32em; opacity: 0; }
-.nw-intro.anime .nw-intro-nom,
-.nw-intro.sortie .nw-intro-nom { animation: nw-apparait .6s ease 2150ms forwards; }
-.nw-intro-halo {
-  position: absolute; width: 70vmin; height: 70vmin; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, rgba(59,130,246,.38), transparent 65%);
+.nw-logo-anime.joue .nw-anime-nw {
+  animation: nw-trace .6s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) forwards, nw-disparait .4s ease 2050ms forwards;
 }
-.nw-intro.anime .nw-intro-halo { animation: nw-halo 1.2s ease 1850ms forwards; }
-.nw-intro-passer {
-  position: absolute; right: 24px; bottom: 24px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
-  background: transparent; color: rgba(226,232,240,.75); border: 1px solid rgba(226,232,240,.25); font: inherit; font-size: 13px;
-}
-.nw-intro-passer:hover { color: #fff; border-color: rgba(226,232,240,.6); }
+.nw-anime-image { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.nw-logo-anime.joue .nw-anime-image { animation: nw-revele .55s cubic-bezier(.34,1.56,.64,1) 1950ms forwards; }
+@keyframes nw-disparait { to { opacity: 0; } }
+@keyframes nw-revele { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.nw-anime-nom { transform-box: fill-box; fill: var(--nw-text, #0f172a); font-weight: 800; font-size: 38px; letter-spacing: .32em; opacity: 0; }
+.nw-logo-anime.joue .nw-anime-nom { animation: nw-apparait .6s ease 2150ms forwards; }
 @keyframes nw-trace { to { stroke-dashoffset: 0; } }
 @keyframes nw-efface { to { opacity: 0; transform: translateY(16px) scale(.9); } }
 @keyframes nw-pop { to { transform: scale(1); } }
 @keyframes nw-apparait { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes nw-halo { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; } 100% { opacity: .7; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .nw-intro { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .nw-logo-anime .nw-anime-lettre, .nw-logo-anime.joue .nw-anime-lettre { animation: none; opacity: 0; }
+  .nw-logo-anime .nw-anime-image, .nw-logo-anime.joue .nw-anime-image { animation: none; opacity: 1; }
+  .nw-logo-anime .nw-anime-nom, .nw-logo-anime.joue .nw-anime-nom { animation: none; opacity: 1; }
+}

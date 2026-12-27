@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Container, Glass, PrimaryBtnLink, BtnLink } from "../components/Ui";
 import { useSession } from "../lib/compte";
 import HeroMockup from "../components/home/HeroMockup";
+import LogoAnime from "../components/marque/LogoAnime";
 import { TitreSection, BandeauOutils, Bento, Etapes, Faq, AppelFinal } from "../components/home/Sections";
 import { SERVICES } from "../lib/services";
 import Image from "next/image";
@@ -34,14 +35,13 @@ export default function HomePage() {
             La facturation électronique est intégrée
             <span className="nw-fleche" aria-hidden="true">→</span>
           </Link>
-          <h1>
-            Votre équipe de
-            <br />
-            <span className="nw-glow">collaborateurs IA</span>
+          <h1 className="nw-hero-marque">
+            <LogoAnime />
+            <span className="nw-sr">NUMEWEB, votre équipe de collaborateurs IA</span>
           </h1>
           <p className="nw-hero-texte">
-            Des assistants IA spécialisés pour votre communication, votre marketing, vos ventes, votre site web et vos
-            factures, réunis dans une seule interface.
+            Votre équipe de collaborateurs IA : des assistants spécialisés pour votre communication, votre marketing, vos
+            ventes, votre site web et vos factures, réunis dans une seule interface.
           </p>
           <div className="nw-hero-actions">
             {/* Visiteur : création du compte ; déjà connecté : son tableau de bord */}

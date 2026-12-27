@@ -4,7 +4,6 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 import Reveal from "../components/Reveal";
 import Traduction from "../components/Traduction";
-import Intro from "../components/marque/Intro";
 import { SCRIPT_AVANT_AFFICHAGE } from "../lib/langue";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -23,7 +22,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_AVANT_AFFICHAGE }} />
       </head>
       <body className={`${inter.className} min-h-screen overflow-x-hidden`}>
-        <Intro />
         <Header />
         {children}
         <Footer />
