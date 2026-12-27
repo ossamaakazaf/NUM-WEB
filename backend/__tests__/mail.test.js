@@ -15,7 +15,7 @@ describe('envoi d’e-mails', () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: true });
     const mailer = createResendMailer({
       apiKey: 're_test',
-      from: 'NUMÉWEB <no-reply@numeweb.com>',
+      from: 'NUMEWEB <no-reply@numeweb.com>',
       fetchImpl,
     });
     await mailer.send({
@@ -28,7 +28,7 @@ describe('envoi d’e-mails', () => {
     expect(url).toBe('https://api.resend.com/emails');
     expect(init.headers.Authorization).toBe('Bearer re_test');
     expect(JSON.parse(init.body)).toMatchObject({
-      from: 'NUMÉWEB <no-reply@numeweb.com>',
+      from: 'NUMEWEB <no-reply@numeweb.com>',
       to: ['a@b.fr'],
     });
   });

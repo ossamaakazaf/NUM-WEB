@@ -51,9 +51,11 @@ export function choisirLangue(code) {
 
 // Script exécuté avant l'affichage : masque la page le temps de la traduire,
 // pour ne pas montrer le texte français une fraction de seconde.
-export const SCRIPT_AVANT_AFFICHAGE = `(function(){try{
+export const SCRIPT_AVANT_AFFICHAGE = `(function(){var h=document.documentElement;try{
+if(location.pathname!=="/"||sessionStorage.getItem("nw-intro-vue")||matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("nw-sans-intro");
+}catch(e){h.classList.add("nw-sans-intro")}try{
 var c=localStorage.getItem("${CLE_LANGUE}");
 var l=(c||(navigator.languages&&navigator.languages[0])||navigator.language||"fr").slice(0,2).toLowerCase();
-if(l!=="fr"){var h=document.documentElement;h.classList.add("nw-trad-attente");
+if(l!=="fr"){h.classList.add("nw-trad-attente");
 setTimeout(function(){h.classList.remove("nw-trad-attente")},2500);}
 }catch(e){}})();`;

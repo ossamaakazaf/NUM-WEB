@@ -68,18 +68,18 @@ export function Bento() {
       <TitreSection
         kicker="La plateforme"
         titre="Une plateforme, tous vos collaborateurs IA"
-        texte="Vos assistants IA communiquent, vendent, créent votre site et gèrent votre facturation électronique, depuis une seule interface."
+        texte="Ils communiquent, vendent, créent votre site et s’occupent de vos factures."
       />
       <div className="nw-bento">
         <Link href="/facturation-electronique" className="nw-tuile nw-tuile-large">
           <div className="nw-tuile-texte">
-            <span className="nw-tuile-tag">Réforme 2026 · intégrée</span>
-            <h3>Facturation électronique (RFE)</h3>
+            <span className="nw-tuile-tag">Intégrée</span>
+            <h3>Facturation électronique</h3>
             <p>
-              Factures Factur-X transmises via une plateforme agréée partenaire, statuts suivis en temps réel, factures
-              fournisseurs reçues et e-reporting. Camille, votre collaboratrice IA, s’en occupe.
+              Factures au standard européen EN 16931, statuts suivis en temps réel et factures fournisseurs reçues. Déjà
+              prête pour l’obligation française de 2026.
             </p>
-            <span className="nw-tuile-lien">Comprendre la réforme <b>→</b></span>
+            <span className="nw-tuile-lien">En savoir plus <b>→</b></span>
           </div>
           <div className="nw-tuile-visuel nw-v-factures">
             {[
@@ -89,7 +89,6 @@ export function Bento() {
               ["F-2026-00039", "Payée", "vert", "980 €"],
             ].map(([n, e, t, m], i) => (
               <div key={n} className="nw-v-ligne" style={{ animationDelay: `${i * 90}ms` }}>
-                <span className="nw-v-doc">🧾</span>
                 <strong>{n}</strong>
                 <i className={`nw-mock-etat ${t}`}>{e}</i>
                 <b>{m}</b>
@@ -114,14 +113,14 @@ export function Bento() {
           <div className="nw-tuile-texte">
             <span className="nw-tuile-tag">Automatisations</span>
             <h3>Le répétitif disparaît</h3>
-            <p>Relances, classement, rapports : NUMÉWEB s’en occupe.</p>
+            <p>Relances, classement, rapports : NUMEWEB s’en occupe.</p>
           </div>
           <div className="nw-v-flux">
-            <span>📩 Devis sans réponse</span>
+            <span>Devis sans réponse</span>
             <i />
-            <span>🤖 Relance rédigée</span>
+            <span>Relance rédigée</span>
             <i />
-            <span>✅ Envoyée</span>
+            <span>✓ Envoyée</span>
           </div>
         </Link>
 
@@ -129,7 +128,7 @@ export function Bento() {
           <div className="nw-tuile-texte">
             <span className="nw-tuile-tag">Équipe IA</span>
             <h3>{NB_COLLABORATEURS} collaborateurs IA</h3>
-            <p>{NB_POLES} pôles : marketing, communication, ventes, facturation, support, RH, juridique… un expert par métier.</p>
+            <p>{NB_POLES} pôles, un expert par métier.</p>
           </div>
           <div className="nw-v-avatars">
             {["alex", "julia", "lucas", "emma", "marc", "sofia"].map((p) => (
@@ -214,9 +213,9 @@ export function Chiffres() {
 
 export function Etapes() {
   const etapes = [
-    ["01", "Créez le compte de votre entreprise", "Votre e-mail, un mot de passe et votre SIREN : votre espace est prêt en deux minutes."],
-    ["02", "Choisissez vos collaborateurs IA", "Communication, marketing, ventes, facturation électronique… activez les pôles dont vous avez besoin."],
-    ["03", "Ils travaillent pour vous", "Contenus, relances, site web, factures transmises via la plateforme agréée : vous validez, ils exécutent."],
+    ["01", "Créez le compte de votre entreprise", "Votre e-mail, un mot de passe et le nom de votre entreprise : votre espace est prêt en deux minutes."],
+    ["02", "Choisissez vos collaborateurs IA", "Activez seulement les pôles dont vous avez besoin."],
+    ["03", "Ils travaillent pour vous", "Contenus, relances, site web, factures : vous validez, ils exécutent."],
   ];
   return (
     <section className="nw-section">
@@ -236,28 +235,20 @@ export function Etapes() {
 
 const QUESTIONS = [
   [
-    "Qu’est-ce que NUMÉWEB ?",
-    "Une plateforme de collaborateurs IA pour les entreprises. Chaque pôle (communication, marketing, ventes, relation client, facturation électronique, finances, RH, juridique…) a ses assistants IA spécialisés, qui préparent et exécutent le travail répétitif depuis une seule interface.",
+    "Qu’est-ce que NUMEWEB ?",
+    "Une plateforme de collaborateurs IA pour les entreprises. Chaque pôle (communication, marketing, ventes, relation client, facturation, finances…) a ses assistants spécialisés, qui préparent et exécutent le travail répétitif depuis une seule interface.",
   ],
   [
-    "Qu’est-ce que la réforme de la facturation électronique (RFE) ?",
-    "À partir du 1er septembre 2026, toutes les entreprises françaises devront pouvoir recevoir des factures électroniques, et les grandes entreprises et ETI devront en émettre. Les PME, TPE et micro-entreprises devront en émettre à partir du 1er septembre 2027. Les factures passent alors par une plateforme agréée (PA).",
-  ],
-  [
-    "Mes factures seront-elles conformes ?",
-    "Oui. NUMÉWEB produit des factures Factur-X avec les mentions obligatoires et une numérotation continue, les transmet via une plateforme agréée partenaire, suit leurs statuts et prépare votre e-reporting.",
+    "Comment fonctionne la facturation électronique ?",
+    "Vos factures sont produites au format Factur-X, conforme au standard européen EN 16931, avec une numérotation continue et le suivi de leurs statuts. Plusieurs pays rendent la facture électronique obligatoire : en France, c’est le cas à partir de septembre 2026, et NUMEWEB transmet déjà vos factures via une plateforme agréée.",
   ],
   [
     "Faut-il des compétences techniques ?",
-    "Non. Tout se fait depuis l’interface, en français. Les collaborateurs IA vous guident et préparent le travail à votre place.",
+    "Non. Tout se fait depuis l’interface, dans votre langue. Vos collaborateurs IA vous guident et préparent le travail à votre place.",
   ],
   [
     "Mes données sont-elles en sécurité ?",
-    "Chaque entreprise a son espace protégé par mot de passe : vos factures et vos informations ne sont visibles que par les membres de votre équipe.",
-  ],
-  [
-    "Puis-je commencer avec un seul service ?",
-    "Oui. Commencez par exemple par la facturation électronique, puis ajoutez d’autres pôles de collaborateurs IA quand vous le souhaitez.",
+    "Chaque entreprise a son espace protégé : vos factures et vos informations ne sont visibles que par les membres de votre équipe.",
   ],
 ];
 
@@ -289,8 +280,7 @@ export function AppelFinal() {
       <div className="nw-final-fond" aria-hidden="true" />
       <h2>Prêt à travailler avec vos collaborateurs IA ?</h2>
       <p>
-        Créez le compte de votre entreprise : vos assistants IA et la facturation électronique conforme à la réforme 2026
-        sont prêts en quelques minutes.
+        Créez le compte de votre entreprise : vos assistants IA sont prêts en quelques minutes.
       </p>
       <div className="nw-final-actions">
         <Link href="/inscription" className="nw-final-bouton">
@@ -302,8 +292,8 @@ export function AppelFinal() {
       </div>
       <div className="nw-final-points">
         <span>✓ Inscription en deux minutes</span>
-        <span>✓ Conforme réforme 2026</span>
-        <span>✓ Support en français</span>
+        <span>✓ Dans votre langue</span>
+        <span>✓ Sans compétence technique</span>
       </div>
     </section>
   );

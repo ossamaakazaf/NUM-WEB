@@ -64,7 +64,7 @@ let server;
 
     const PORT = process.env.PORT || 5555;
     server = app.listen(PORT, () => {
-      console.log(`Serveur NUMÉWEB lancé sur http://localhost:${PORT}`);
+      console.log(`Serveur NUMEWEB lancé sur http://localhost:${PORT}`);
       console.log(`[mail] e-mails ${mailStatus()}`);
       console.log(
         `[traduction] ${process.env.OPENAI_API_KEY ? 'activée' : 'désactivée : OPENAI_API_KEY absente'}`,

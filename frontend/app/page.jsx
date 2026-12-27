@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Container, Glass, PrimaryBtnLink, BtnLink } from "../components/Ui";
 import { useSession } from "../lib/compte";
 import HeroMockup from "../components/home/HeroMockup";
-import { TitreSection, BandeauOutils, Bento, Chiffres, Etapes, Faq, AppelFinal } from "../components/home/Sections";
+import { TitreSection, BandeauOutils, Bento, Etapes, Faq, AppelFinal } from "../components/home/Sections";
 import { SERVICES } from "../lib/services";
 import Image from "next/image";
 
@@ -30,8 +30,8 @@ export default function HomePage() {
         <div className="nw-hero-grille" aria-hidden="true" />
         <div className="nw-hero-contenu">
           <Link href="/facturation-electronique" className="nw-annonce">
-            <span className="nw-annonce-tag">Réforme 2026</span>
-            La facturation électronique est intégrée à NUMÉWEB
+            <span className="nw-annonce-tag">Nouveau</span>
+            La facturation électronique est intégrée
             <span className="nw-fleche" aria-hidden="true">→</span>
           </Link>
           <h1>
@@ -40,9 +40,8 @@ export default function HomePage() {
             <span className="nw-glow">collaborateurs IA</span>
           </h1>
           <p className="nw-hero-texte">
-            NUMÉWEB est la plateforme d’assistants IA spécialisés de votre entreprise : communication, marketing, ventes,
-            relation client, création de site web… et la facturation électronique conforme à la réforme 2026, transmise via
-            une plateforme agréée partenaire.
+            Des assistants IA spécialisés pour votre communication, votre marketing, vos ventes, votre site web et vos
+            factures, réunis dans une seule interface.
           </p>
           <div className="nw-hero-actions">
             {/* Visiteur : création du compte ; déjà connecté : son tableau de bord */}
@@ -53,7 +52,7 @@ export default function HomePage() {
           </div>
           <div className="nw-hero-points">
             <span>✓ {nbCollaborateurs} collaborateurs IA</span>
-            <span>✓ Facturation électronique intégrée</span>
+            <span>✓ Dans votre langue</span>
             <span>✓ Sans compétence technique</span>
           </div>
         </div>
@@ -64,7 +63,6 @@ export default function HomePage() {
 
       <Container>
         <Bento />
-        <Chiffres />
       </Container>
 
       {/* =========================
@@ -74,7 +72,7 @@ export default function HomePage() {
         <TitreSection
           kicker="Collaborateurs IA"
           titre="Un pôle de collaborateurs IA pour chaque métier"
-          texte="Communication, marketing, ventes, facturation électronique, relation client… Choisissez un pôle pour découvrir ses assistants et ce qu’ils font pour vous."
+          texte="Choisissez un pôle pour découvrir ses assistants."
         />
 
         <div
@@ -88,7 +86,7 @@ export default function HomePage() {
             flexWrap: "wrap",
           }}
           role="tablist"
-          aria-label="Services NUMÉWEB"
+          aria-label="Services NUMEWEB"
         >
           {SERVICES.map((s) => (
             <button

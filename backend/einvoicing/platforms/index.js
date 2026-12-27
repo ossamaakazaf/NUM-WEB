@@ -5,7 +5,7 @@
 //   name                                      identifiant de l'adaptateur
 //   sendInvoice({ invoice, pdf, xml })        → { platformId, code }
 //   getStatus(platformId)                     → { code, message? }
-//   sendStatus(platformId, code, message?)    → void  (statut posé par NUMÉWEB)
+//   sendStatus(platformId, code, message?)    → void  (statut posé par NUMEWEB)
 //   listIncoming()                            → [{ platformId, xml, receivedAt }]
 //   acknowledgeIncoming(platformId)           → void
 //   sendEReporting(report)                    → { platformId }

@@ -19,13 +19,13 @@ const OUTILS = {
   hubspot: { name: "HubSpot", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/hubspot.svg", color: "#FF7A59" },
   notion: { name: "Notion", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/notion.svg", color: "#111827" },
   slack: { name: "Slack", logo: "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/slack.svg", color: "#4A154B" },
-  numeweb: { name: "IA NUMÉWEB", logo: "/logo-numeweb.png", color: "#2563eb" },
+  numeweb: { name: "IA NUMEWEB", logo: "/logo-numeweb.png", color: "#2563eb" },
 };
 
 const AUTOMATISATIONS = [
   {
     titre: "Relances intelligentes",
-    desc: "NUMÉWEB détecte les devis sans réponse, les prospects chauds et les conversations en attente, puis prépare des relances adaptées pour accélérer votre développement.",
+    desc: "NUMEWEB détecte les devis sans réponse, les prospects chauds et les conversations en attente, puis prépare des relances adaptées pour accélérer votre développement.",
     outils: ["gmail", "outlook", "hubspot"],
     gain: "Moins d’oublis, plus de conversions.",
   },
@@ -37,13 +37,13 @@ const AUTOMATISATIONS = [
   },
   {
     titre: "Communication avec les collaborateurs IA",
-    desc: "Vous pouvez échanger avec vos collaborateurs IA NUMÉWEB depuis WhatsApp pour demander un suivi, lancer une relance ou consulter vos indicateurs.",
+    desc: "Vous pouvez échanger avec vos collaborateurs IA NUMEWEB depuis WhatsApp pour demander un suivi, lancer une relance ou consulter vos indicateurs.",
     outils: ["whatsapp", "numeweb"],
     gain: "Une interface naturelle, rapide et fluide.",
   },
   {
     titre: "Publications LinkedIn et réseaux sociaux",
-    desc: "NUMÉWEB aide à préparer, planifier et suivre les contenus LinkedIn, Instagram, Facebook et TikTok selon votre stratégie.",
+    desc: "NUMEWEB aide à préparer, planifier et suivre les contenus LinkedIn, Instagram, Facebook et TikTok selon votre stratégie.",
     outils: ["linkedin", "instagram", "facebook", "tiktok"],
     gain: "Une présence régulière sans charge mentale.",
   },
@@ -126,7 +126,7 @@ export default function AutomatisationsPage() {
             }}
           >
             Connectez vos outils. <br />
-            <span className="nw-accent">NUMÉWEB orchestre le reste.</span>
+            <span className="nw-accent">NUMEWEB orchestre le reste.</span>
           </h1>
 
           <p
@@ -139,7 +139,7 @@ export default function AutomatisationsPage() {
             }}
           >
             Emails, paiements, documents, réseaux sociaux, CRM, Microsoft 365, WhatsApp :
-            NUMÉWEB relie vos outils à ses collaborateurs IA pour automatiser
+            NUMEWEB relie vos outils à ses collaborateurs IA pour automatiser
             les tâches répétitives et piloter votre activité.
           </p>
 
@@ -165,7 +165,7 @@ export default function AutomatisationsPage() {
               Un cockpit d’automatisation pour toute l’entreprise
             </div>
             <p style={{ opacity: 0.88, lineHeight: 1.7, maxWidth: 820, margin: "10px auto 0" }}>
-              Vos outils restent les mêmes. NUMÉWEB devient la couche intelligente qui analyse,
+              Vos outils restent les mêmes. NUMEWEB devient la couche intelligente qui analyse,
               déclenche, relance, classe et coordonne.
             </p>
           </div>
@@ -226,7 +226,7 @@ export default function AutomatisationsPage() {
               WhatsApp devient une porte d’entrée vers vos collaborateurs IA
             </h2>
             <p style={{ maxWidth: 880, margin: "0 auto", opacity: 0.9, lineHeight: 1.75 }}>
-              Vous pouvez écrire à NUMÉWEB comme à une équipe : “relance les prospects en attente”,
+              Vous pouvez écrire à NUMEWEB comme à une équipe : “relance les prospects en attente”,
               “montre-moi les paiements en retard”, “prépare un post LinkedIn”, ou “résume les demandes”.
             </p>
           </div>

@@ -223,7 +223,7 @@ export async function POST(req) {
         {
           role: "developer",
           content: `
-Tu es NUMÉWEB, une IA experte en génération de sites web premium et professionnels.
+Tu es NUMEWEB, une IA experte en génération de sites web premium et professionnels.
 
 Tu dois générer un site complet de 5 pages :
 - Accueil

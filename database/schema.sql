@@ -1,4 +1,4 @@
--- Schéma PostgreSQL (Supabase) de NUMÉWEB.
+-- Schéma PostgreSQL (Supabase) de NUMEWEB.
 -- À exécuter une fois dans l'éditeur SQL de Supabase (idempotent).
 
 create table if not exists subscribers (
@@ -160,7 +160,7 @@ create index if not exists password_resets_user_idx on password_resets (user_id)
 
 -- ===== Sécurité Supabase : fermer l'API automatique (PostgREST)
 -- Supabase expose les tables du schéma public via son API REST avec la clé « anon ».
--- NUMÉWEB n'utilise pas cette API : le backend se connecte directement à PostgreSQL
+-- NUMEWEB n'utilise pas cette API : le backend se connecte directement à PostgreSQL
 -- en tant que propriétaire des tables, et n'est donc pas concerné par RLS.
 -- Activer RLS sans aucune politique interdit tout accès par l'API.
 

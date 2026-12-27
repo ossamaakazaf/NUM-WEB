@@ -95,7 +95,7 @@ function Formulaire() {
             <label className="nw-label" htmlFor="code">Code d’inscription *</label>
             <input id="code" className="nw-input" value={f.code} onChange={set("code")} required />
             <div className="nw-muted" style={{ fontSize: 13, marginTop: 4 }}>
-              Les inscriptions sont pour l’instant ouvertes sur invitation : ce code vous a été transmis par NUMÉWEB.
+              Les inscriptions sont pour l’instant ouvertes sur invitation : ce code vous a été transmis par NUMEWEB.
             </div>
           </div>
         )}
@@ -105,7 +105,7 @@ function Formulaire() {
         </button>
       </form>
       <p className="nw-muted" style={{ marginTop: 16, fontSize: 14, lineHeight: 1.6 }}>
-        Un seul compte par entreprise : si votre entreprise utilise déjà NUMÉWEB, demandez une invitation à
+        Un seul compte par entreprise : si votre entreprise utilise déjà NUMEWEB, demandez une invitation à
         l’administrateur de son compte.
         <br />
         Déjà inscrit ?{" "}

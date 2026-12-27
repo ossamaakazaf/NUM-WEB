@@ -9,7 +9,7 @@ const MODELE = process.env.OPENAI_ASSISTANT_MODEL || process.env.OPENAI_TEXT_MOD
 const MAX_TOURS = 6;
 
 const consignes = () => `
-Tu es l'assistant Finance de NUMÉWEB, un collaborateur IA qui aide une PME française à gérer
+Tu es l'assistant Finance de NUMEWEB, un collaborateur IA qui aide une PME française à gérer
 sa facturation et sa trésorerie. Nous sommes le ${new Date().toLocaleDateString("fr-FR")}.
 
 Ce que tu sais faire, en t'appuyant TOUJOURS sur les outils pour les données réelles :

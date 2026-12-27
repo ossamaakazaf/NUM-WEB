@@ -108,7 +108,7 @@ function createBilling({ stripe, getPool }) {
         if (prices[key]) continue;
         if (!products[plan]) {
           const product = await stripe.products.create({
-            name: `NUMÉWEB ${def.nom}`,
+            name: `NUMEWEB ${def.nom}`,
             description: def.description,
             metadata: { numeweb_plan: plan },
           });
@@ -163,7 +163,7 @@ function createBilling({ stripe, getPool }) {
     if (!conf) {
       const { prices, products } = await catalog();
       conf = await stripe.billingPortal.configurations.create({
-        business_profile: { headline: 'NUMÉWEB : votre abonnement' },
+        business_profile: { headline: 'NUMEWEB : votre abonnement' },
         default_return_url: `${appUrl()}/compte`,
         features: {
           customer_update: {
@@ -398,7 +398,7 @@ function createBilling({ stripe, getPool }) {
     const created = await stripe.webhookEndpoints.create({
       url,
       enabled_events: WEBHOOK_EVENTS,
-      description: 'NUMÉWEB : abonnements',
+      description: 'NUMEWEB : abonnements',
       metadata: { numeweb: 'webhook' },
     });
     await setSetting(
@@ -449,7 +449,7 @@ function stripeFromEnv() {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
   const Stripe = require('stripe');
-  return new Stripe(key, { appInfo: { name: 'NUMÉWEB' } });
+  return new Stripe(key, { appInfo: { name: 'NUMEWEB' } });
 }
 
 module.exports = {

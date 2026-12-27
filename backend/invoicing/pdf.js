@@ -55,10 +55,10 @@ function xmpMetadata({ title, author, created, profile }) {
    <dc:creator><rdf:Seq><rdf:li>${xmlEscape(author)}</rdf:li></rdf:Seq></dc:creator>
   </rdf:Description>
   <rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
-   <pdf:Producer>NUMÉWEB</pdf:Producer>
+   <pdf:Producer>NUMEWEB</pdf:Producer>
   </rdf:Description>
   <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-   <xmp:CreatorTool>NUMÉWEB</xmp:CreatorTool>
+   <xmp:CreatorTool>NUMEWEB</xmp:CreatorTool>
    <xmp:CreateDate>${iso}</xmp:CreateDate>
    <xmp:ModifyDate>${iso}</xmp:ModifyDate>
   </rdf:Description>
@@ -368,7 +368,7 @@ async function buildFacturXPdf(invoice, { logo = null, preview = false } = {}) {
       );
     }
     doc.setTitle('Aperçu de facture', { showInWindowTitleBar: true });
-    doc.setProducer('NUMÉWEB');
+    doc.setProducer('NUMEWEB');
     return { pdf: await doc.save(), xml: null };
   }
 
@@ -376,8 +376,8 @@ async function buildFacturXPdf(invoice, { logo = null, preview = false } = {}) {
   doc.setTitle(title, { showInWindowTitleBar: true });
   doc.setAuthor(invoice.seller.name);
   doc.setSubject(`Facture ${invoice.number} – ${invoice.buyer.name}`);
-  doc.setProducer('NUMÉWEB');
-  doc.setCreator('NUMÉWEB');
+  doc.setProducer('NUMEWEB');
+  doc.setCreator('NUMEWEB');
   doc.setCreationDate(created);
   doc.setModificationDate(created);
   doc.setLanguage('fr-FR');

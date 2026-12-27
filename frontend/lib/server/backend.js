@@ -1,4 +1,4 @@
-// Appels au backend NUMÉWEB depuis le serveur Next.js uniquement.
+// Appels au backend NUMEWEB depuis le serveur Next.js uniquement.
 // Le jeton de session vit dans un cookie HttpOnly : le navigateur ne le lit
 // jamais, le serveur Next.js le transmet au backend (Authorization: Bearer).
 
@@ -63,6 +63,6 @@ export async function relay(req, path) {
     if (res.status === 401) headers.append("Set-Cookie", clearSessionCookie());
     return new Response(res.body, { status: res.status, headers });
   } catch {
-    return Response.json({ ok: false, error: "Le service NUMÉWEB est momentanément indisponible. Réessayez dans quelques instants." }, { status: 502 });
+    return Response.json({ ok: false, error: "Le service NUMEWEB est momentanément indisponible. Réessayez dans quelques instants." }, { status: 502 });
   }
 }

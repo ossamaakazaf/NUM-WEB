@@ -208,7 +208,7 @@ export default function EspacePage() {
         {abo && !abo.active && (
           <Link href="/abonnements" className="nw-tdb-abo">
             <span>
-              <strong>{abo.status === "canceled" ? "Votre abonnement est terminé" : "Activez votre abonnement NUMÉWEB"}</strong>
+              <strong>{abo.status === "canceled" ? "Votre abonnement est terminé" : "Activez votre abonnement NUMEWEB"}</strong>
               <span>Essentiel dès 24 € HT/mois ou Pro avec les 22 collaborateurs IA. Paiement sécurisé par Stripe.</span>
             </span>
             <em>Voir les offres →</em>
@@ -218,7 +218,7 @@ export default function EspacePage() {
           <Link href="/compte#abonnement" className="nw-tdb-abo alerte">
             <span>
               <strong>Le dernier paiement de votre abonnement n’est pas passé</strong>
-              <span>Mettez à jour votre moyen de paiement pour garder l’accès à NUMÉWEB.</span>
+              <span>Mettez à jour votre moyen de paiement pour garder l’accès à NUMEWEB.</span>
             </span>
             <em>Régulariser →</em>
           </Link>

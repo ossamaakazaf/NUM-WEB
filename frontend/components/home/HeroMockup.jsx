@@ -1,4 +1,5 @@
 import Image from "next/image";
+import LogoNW from "../marque/LogoNW";
 // Aperçu du logiciel affiché dans le héros de l'accueil (purement visuel).
 const BARRES = [42, 55, 48, 66, 60, 74, 69, 82, 78, 92];
 const FACTURES = [
@@ -18,18 +19,18 @@ export default function HeroMockup() {
         <div className="nw-mock-corps">
           <aside className="nw-mock-side">
             <div className="nw-mock-logo">
-              <Image src="/logo-numeweb.png" alt="" width={22} height={22} /> NUMÉWEB
+              <LogoNW taille={22} /> NUMEWEB
             </div>
             {[
-              ["📊", "Tableau de bord", true],
-              ["🧾", "Factures"],
-              ["💬", "Assistant Finance"],
-              ["⚡", "Automatisations"],
-              ["🤖", "Collaborateurs IA"],
-              ["🌐", "Site web"],
-            ].map(([i, l, a]) => (
+              ["Tableau de bord", true],
+              ["Factures"],
+              ["Assistant Finance"],
+              ["Automatisations"],
+              ["Collaborateurs IA"],
+              ["Site web"],
+            ].map(([l, a]) => (
               <div key={l} className={`nw-mock-nav${a ? " actif" : ""}`}>
-                <span>{i}</span> {l}
+                {l}
               </div>
             ))}
           </aside>

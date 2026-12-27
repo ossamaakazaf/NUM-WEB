@@ -18,7 +18,7 @@ import { sessionCookie, clearSessionCookie } from "../../../../lib/server/sessio
 export const dynamic = "force-dynamic";
 
 const indisponible = () =>
-  Response.json({ ok: false, error: "Le service NUMÉWEB est momentanément indisponible. Réessayez dans quelques instants." }, { status: 502 });
+  Response.json({ ok: false, error: "Le service NUMEWEB est momentanément indisponible. Réessayez dans quelques instants." }, { status: 502 });
 
 async function appel(path, options) {
   try {

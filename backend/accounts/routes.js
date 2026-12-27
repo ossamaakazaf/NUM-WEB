@@ -205,7 +205,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           if (!org.rows[0]) {
             return {
               error:
-                'Cette entreprise a déjà un compte NUMÉWEB. Demandez une invitation à son administrateur.',
+                'Cette entreprise a déjà un compte NUMEWEB. Demandez une invitation à son administrateur.',
             };
           }
           const user = await db.query(

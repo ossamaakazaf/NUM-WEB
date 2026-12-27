@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAVIGATION, ESPACE } from "../lib/navigation";
 import { useSession, deconnecter } from "../lib/compte";
-import Image from "next/image";
+import LogoNW from "./marque/LogoNW";
 
 function estActif(pathname, href) {
   if (href === "/") return pathname === "/";
@@ -23,13 +23,10 @@ function Chevron() {
 // Entrée d'un sous-menu : un lien, ou une action (déconnexion)
 function ElementMenu({ e, pathname, role }) {
   const contenu = (
-    <>
-      <span className="nw-menu-icone" aria-hidden="true">{e.icone}</span>
-      <span>
-        <div className="nw-menu-titre">{e.label}</div>
-        <div className="nw-menu-desc">{e.desc}</div>
-      </span>
-    </>
+    <span>
+      <div className="nw-menu-titre">{e.label}</div>
+      {e.desc && <div className="nw-menu-desc">{e.desc}</div>}
+    </span>
   );
   if (e.action === "deconnexion") {
     return (
@@ -103,9 +100,9 @@ export default function Header() {
   return (
     <header className={`nw-header${defile ? " nw-defile" : ""}`}>
       <div className="nw-header-inner">
-        <Link href="/" className="nw-logo" aria-label="NUMÉWEB, accueil">
-          <Image src="/logo-numeweb.png" alt="" width={34} height={34} priority />
-          <span translate="no">NUMÉWEB</span>
+        <Link href="/" className="nw-logo" aria-label="NUMEWEB, accueil">
+          <LogoNW taille={34} />
+          <span translate="no">NUMEWEB</span>
         </Link>
 
         <nav className="nw-nav" ref={navRef} aria-label="Navigation principale">

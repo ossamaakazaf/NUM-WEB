@@ -1,4 +1,4 @@
-// Pôles de collaborateurs IA NUMÉWEB, tous au même niveau.
+// Pôles de collaborateurs IA NUMEWEB, tous au même niveau.
 // « outil » : l'outil de la plateforme que le pôle fait fonctionner (facultatif).
 // « page » : une page de présentation complémentaire (facultatif).
 export const SERVICES = [
@@ -6,7 +6,7 @@ export const SERVICES = [
     slug: "marketing",
     name: "Marketing",
     short: "Une cellule IA dédiée à l’acquisition, au contenu et à la performance marketing.",
-    long: "Le pôle Marketing NUMÉWEB structure votre visibilité, améliore vos campagnes et vous aide à mieux piloter l’acquisition, les contenus et la performance.",
+    long: "Le pôle Marketing NUMEWEB structure votre visibilité, améliore vos campagnes et vous aide à mieux piloter l’acquisition, les contenus et la performance.",
     kpis: ["Acquisition", "Performance", "SEO", "Contenus", "Campagnes", "Conversion"],
     accent: {
       from: "#7c3aed",
@@ -73,7 +73,7 @@ export const SERVICES = [
     slug: "communication-marque",
     name: "Communication & Marque",
     short: "Un service IA dédié à votre communication, à votre image de marque et à la création de votre site web.",
-    long: "Le pôle Communication & Marque NUMÉWEB renforce votre image, produit vos contenus et génère votre site web avec l’IA, pour une communication cohérente sur tous vos supports.",
+    long: "Le pôle Communication & Marque NUMEWEB renforce votre image, produit vos contenus et génère votre site web avec l’IA, pour une communication cohérente sur tous vos supports.",
     kpis: ["Communication", "Image de marque", "Contenus", "Site web IA", "Cohérence"],
     accent: {
       from: "#ef4444",
@@ -137,7 +137,7 @@ export const SERVICES = [
     slug: "commercial-ventes",
     name: "Commercial & Ventes",
     short: "Une équipe IA conçue pour structurer les offres, organiser les relances et améliorer la conversion.",
-    long: "Le pôle Commercial & Ventes NUMÉWEB aide à mieux organiser les opportunités, structurer les offres et fluidifier la relation commerciale.",
+    long: "Le pôle Commercial & Ventes NUMEWEB aide à mieux organiser les opportunités, structurer les offres et fluidifier la relation commerciale.",
     kpis: ["Conversion", "Relances", "Offres", "Suivi", "CRM", "Closing"],
     accent: {
       from: "#0ea5e9",
@@ -188,10 +188,10 @@ export const SERVICES = [
   },
   {
     slug: "facturation-electronique",
-    name: "Facturation électronique (RFE)",
-    short: "Vos factures conformes à la réforme 2026, émises et reçues via une plateforme agréée partenaire.",
-    long: "Le pôle Facturation électronique NUMÉWEB prend en charge la réforme de la facturation électronique (RFE) : factures au format Factur-X, transmission via une plateforme agréée partenaire, suivi des statuts, réception des factures fournisseurs et e-reporting.",
-    kpis: ["Factur-X", "Plateforme agréée", "Statuts", "Factures reçues", "E-reporting", "Réforme 2026"],
+    name: "Facturation électronique",
+    short: "Vos factures électroniques au standard européen, émises, reçues et suivies.",
+    long: "Le pôle Facturation électronique NUMEWEB produit vos factures au format Factur-X (standard européen EN 16931), suit leurs statuts et reçoit vos factures fournisseurs. Pour la France et sa réforme 2026, il les transmet via une plateforme agréée et prépare l’e-reporting.",
+    kpis: ["Factur-X", "EN 16931", "Statuts", "Factures reçues", "E-reporting"],
     accent: {
       from: "#2563eb",
       to: "#22c55e",
@@ -202,7 +202,7 @@ export const SERVICES = [
       href: "/factures",
     },
     page: {
-      label: "Comprendre la réforme",
+      label: "En savoir plus",
       href: "/facturation-electronique",
     },
     people: [
@@ -214,7 +214,7 @@ export const SERVICES = [
         pitch:
           "Camille prend en charge vos factures électroniques de bout en bout : création au format Factur-X, transmission via la plateforme agréée, suivi des statuts et e-reporting.",
         utility:
-          "Elle vous évite les erreurs de mentions obligatoires, les factures bloquées et les oublis de déclaration liés à la réforme 2026.",
+          "Elle vous évite les erreurs de mentions obligatoires, les factures bloquées et les oublis de déclaration.",
         gains: [
           "Des factures conformes dès la première fois",
           "Un suivi clair de chaque facture",
@@ -236,7 +236,7 @@ export const SERVICES = [
     slug: "finances-administration",
     name: "Finances & Administration",
     short: "Un service IA dédié au pilotage financier, à la trésorerie et à la gestion administrative.",
-    long: "Le pôle Finances & Administration NUMÉWEB clarifie vos flux financiers, suit votre chiffre d’affaires et votre trésorerie, et répond à vos questions sur vos chiffres grâce à l’Assistant Finance.",
+    long: "Le pôle Finances & Administration NUMEWEB clarifie vos flux financiers, suit votre chiffre d’affaires et votre trésorerie, et répond à vos questions sur vos chiffres grâce à l’Assistant Finance.",
     kpis: ["Chiffre d’affaires", "Trésorerie", "Encaissements", "Pilotage", "Administratif"],
     accent: {
       from: "#f59e0b",
@@ -291,7 +291,7 @@ export const SERVICES = [
     slug: "support-relation-client",
     name: "Support & Relations Clients",
     short: "Une cellule dédiée à la qualité de suivi, à l’assistance et à l’amélioration de la satisfaction client.",
-    long: "Le pôle Support & Relations Clients NUMÉWEB aide à structurer les échanges, mieux suivre les demandes et améliorer la qualité de service.",
+    long: "Le pôle Support & Relations Clients NUMEWEB aide à structurer les échanges, mieux suivre les demandes et améliorer la qualité de service.",
     kpis: ["Support", "Satisfaction", "Suivi", "Réactivité", "Qualité"],
     accent: {
       from: "#8b5cf6",
@@ -363,7 +363,7 @@ export const SERVICES = [
     slug: "informatique-automatisations",
     name: "Informatique & Automatisations",
     short: "Le moteur technique qui automatise les tâches, connecte les outils et améliore la productivité.",
-    long: "Le pôle Informatique & Automatisations NUMÉWEB simplifie les flux, connecte les outils et réduit les tâches répétitives qui ralentissent les équipes.",
+    long: "Le pôle Informatique & Automatisations NUMEWEB simplifie les flux, connecte les outils et réduit les tâches répétitives qui ralentissent les équipes.",
     kpis: ["Automatisation", "Workflows", "Support", "Productivité", "Connexions"],
     accent: {
       from: "#2563eb",
@@ -429,7 +429,7 @@ export const SERVICES = [
     slug: "rh-formation",
     name: "Service RH & Formation",
     short: "Un service IA dédié au recrutement, à la structuration RH et au développement des compétences.",
-    long: "Le pôle RH & Formation NUMÉWEB aide à mieux organiser le recrutement, suivre les profils et structurer les parcours de compétences.",
+    long: "Le pôle RH & Formation NUMEWEB aide à mieux organiser le recrutement, suivre les profils et structurer les parcours de compétences.",
     kpis: ["Recrutement", "Candidatures", "Formation", "Compétences", "Parcours"],
     accent: {
       from: "#3b82f6",
@@ -503,7 +503,7 @@ export const SERVICES = [
     slug: "juridique",
     name: "Service Juridique",
     short: "Un service IA dédié à la conformité, à la vigilance réglementaire et à la sécurité juridique.",
-    long: "Le pôle Juridique NUMÉWEB aide à renforcer la conformité, à clarifier les points sensibles et à mieux structurer la vigilance réglementaire.",
+    long: "Le pôle Juridique NUMEWEB aide à renforcer la conformité, à clarifier les points sensibles et à mieux structurer la vigilance réglementaire.",
     kpis: ["Conformité", "Juridique", "Vigilance", "Réglementation"],
     accent: {
       from: "#ef4444",
@@ -516,7 +516,7 @@ export const SERVICES = [
         gender: "m",
         role: "Directeur Juridique & Conformité",
         file: "/profiles/victor-photo-profil.png",
-        pitch: "Victor supervise les enjeux de conformité et de vigilance juridique au sein de NUMÉWEB.",
+        pitch: "Victor supervise les enjeux de conformité et de vigilance juridique au sein de NUMEWEB.",
         utility:
           "Il aide à mieux identifier les points de risque, à renforcer la conformité et à structurer la vigilance réglementaire.",
         gains: ["Une meilleure conformité", "Une vision plus claire des risques", "Un pilotage juridique renforcé"],
@@ -536,7 +536,7 @@ export const SERVICES = [
     slug: "qualite-audit-interne",
     name: "Service Qualité & Audit Interne",
     short: "Un service stratégique dédié à la qualité, au contrôle interne et à l’audit des agents IA.",
-    long: "Le pôle Qualité & Audit Interne NUMÉWEB veille à la fiabilité des agents IA, à la qualité des processus et à la cohérence d’ensemble du système.",
+    long: "Le pôle Qualité & Audit Interne NUMEWEB veille à la fiabilité des agents IA, à la qualité des processus et à la cohérence d’ensemble du système.",
     kpis: ["Qualité", "Audit", "Contrôle", "Fiabilité", "Cohérence"],
     accent: {
       from: "#a855f7",

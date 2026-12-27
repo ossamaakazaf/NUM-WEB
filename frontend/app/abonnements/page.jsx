@@ -3,9 +3,9 @@
 import Offres from "./Offres";
 
 export const metadata = {
-  title: "Abonnements | NUMÉWEB",
+  title: "Abonnements | NUMEWEB",
   description:
-    "Offres NUMÉWEB : facturation électronique conforme à la réforme 2026 et collaborateurs IA. Essentiel, Pro ou Premium.",
+    "Offres NUMEWEB : collaborateurs IA et facturation électronique. Essentiel, Pro ou Premium.",
 };
 
 export default async function AbonnementsPage({ searchParams }) {

@@ -2,7 +2,7 @@
 // technique. Ils sont traduits dans sa langue comme le reste du site.
 
 export const MESSAGE_RESEAU =
-  "Impossible de joindre NUMÉWEB : vérifiez votre connexion Internet puis réessayez.";
+  "Impossible de joindre NUMEWEB : vérifiez votre connexion Internet puis réessayez.";
 
 export function messageStatut(status) {
   if (status === 400) return "Certaines informations ne sont pas valides. Vérifiez le formulaire puis réessayez.";
@@ -13,7 +13,7 @@ export function messageStatut(status) {
   if (status === 413) return "Le contenu envoyé est trop volumineux.";
   if (status === 429) return "Trop de demandes en peu de temps. Patientez une minute puis réessayez.";
   if (status === 502 || status === 503 || status === 504)
-    return "Le service NUMÉWEB est momentanément indisponible. Réessayez dans quelques instants.";
+    return "Le service NUMEWEB est momentanément indisponible. Réessayez dans quelques instants.";
   return "Une erreur est survenue. Réessayez dans quelques instants ; si le problème continue, écrivez-nous à contact@numeweb.com.";
 }
 

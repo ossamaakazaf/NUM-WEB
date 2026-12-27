@@ -1,7 +1,7 @@
 // Envoi d'e-mails transactionnels (invitations, réinitialisation de mot de passe).
 //
 // Service utilisé : Resend (https://resend.com), appelé en HTTP sans dépendance.
-// Variables : RESEND_API_KEY, MAIL_FROM (ex. « NUMÉWEB <no-reply@numeweb.com> »,
+// Variables : RESEND_API_KEY, MAIL_FROM (ex. « NUMEWEB <no-reply@numeweb.com> »,
 // domaine vérifié chez Resend) et APP_URL (adresse publique du site, pour les liens).
 // Sans RESEND_API_KEY, aucun e-mail n'est envoyé : les invitations restent
 // transmises à la main et le « mot de passe oublié » est indisponible.
@@ -50,7 +50,7 @@ function createMailerFromEnv() {
   if (!apiKey) return disabledMailer;
   return createResendMailer({
     apiKey,
-    from: (process.env.MAIL_FROM || 'NUMÉWEB <onboarding@resend.dev>').trim(),
+    from: (process.env.MAIL_FROM || 'NUMEWEB <onboarding@resend.dev>').trim(),
   });
 }
 
@@ -60,7 +60,7 @@ function mailStatus() {
   const apiKey = (process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) return 'désactivés (RESEND_API_KEY absente)';
   const from = (
-    process.env.MAIL_FROM || 'NUMÉWEB <onboarding@resend.dev>'
+    process.env.MAIL_FROM || 'NUMEWEB <onboarding@resend.dev>'
   ).trim();
   const forme = apiKey.startsWith('re_')
     ? ''
@@ -87,26 +87,26 @@ function layout(title, paragraphs, button) {
   const text = [
     ...paragraphs,
     `${button.label} : ${button.url}`,
-    '—\nNUMÉWEB',
+    '—\nNUMEWEB',
   ].join('\n\n');
   const html = `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#0f172a;line-height:1.6;max-width:560px;margin:0 auto;padding:24px">
 <h1 style="font-size:20px">${escapeHtml(title)}</h1>
 ${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}
 <p><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">${escapeHtml(button.label)}</a></p>
 <p style="color:#64748b;font-size:13px">Si le bouton ne fonctionne pas, copiez ce lien :<br>${escapeHtml(button.url)}</p>
-<p style="color:#64748b;font-size:13px">— NUMÉWEB</p>
+<p style="color:#64748b;font-size:13px">— NUMEWEB</p>
 </body></html>`;
   return { text, html };
 }
 
 function invitationEmail({ organizationName, inviterName, url, days }) {
-  const subject = `${inviterName} vous invite à rejoindre ${organizationName} sur NUMÉWEB`;
+  const subject = `${inviterName} vous invite à rejoindre ${organizationName} sur NUMEWEB`;
   return {
     subject,
     ...layout(
       `Rejoignez ${organizationName}`,
       [
-        `${inviterName} vous invite à rejoindre l’espace de gestion de ${organizationName} sur NUMÉWEB (factures, e-reporting, assistant Finance).`,
+        `${inviterName} vous invite à rejoindre l’espace de gestion de ${organizationName} sur NUMEWEB (factures, e-reporting, assistant Finance).`,
         `Ce lien est valable ${days} jours et ne peut servir qu’une fois.`,
       ],
       { label: 'Créer mon accès', url },
@@ -116,12 +116,12 @@ function invitationEmail({ organizationName, inviterName, url, days }) {
 
 function passwordResetEmail({ name, url, minutes }) {
   return {
-    subject: 'Réinitialisation de votre mot de passe NUMÉWEB',
+    subject: 'Réinitialisation de votre mot de passe NUMEWEB',
     ...layout(
       'Réinitialiser votre mot de passe',
       [
         `Bonjour ${name},`,
-        `Une réinitialisation du mot de passe de votre compte NUMÉWEB a été demandée. Le lien ci-dessous est valable ${minutes} minutes.`,
+        `Une réinitialisation du mot de passe de votre compte NUMEWEB a été demandée. Le lien ci-dessous est valable ${minutes} minutes.`,
         'Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.',
       ],
       { label: 'Choisir un nouveau mot de passe', url },

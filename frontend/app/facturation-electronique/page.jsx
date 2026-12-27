@@ -1,7 +1,7 @@
 "use client";
 
-// Présentation de la réforme de la facturation électronique (RFE) et de la façon
-// dont NUMÉWEB la prend en charge, au sein de la plateforme de collaborateurs IA.
+// Présentation de la facturation électronique dans NUMEWEB : le standard européen
+// pour tous, puis le cas de la France (réforme 2026, plateforme agréée).
 
 import Image from "next/image";
 import Link from "next/link";
@@ -25,22 +25,20 @@ const CALENDRIER = [
     date: "Dès maintenant",
     titre: "Préparez-vous sans stress",
     texte:
-      "Avec NUMÉWEB, vos factures sont déjà au bon format et votre circuit de transmission est prêt avant l’échéance.",
+      "Avec NUMEWEB, vos factures sont déjà au bon format et votre circuit de transmission est prêt avant l’échéance.",
   },
 ];
 
 const ETAPES = [
-  ["🧾", "Création au format Factur-X", "Mentions obligatoires vérifiées, numérotation continue, PDF lisible et données structurées dans le même fichier."],
-  ["🔗", "Transmission via une plateforme agréée", "Vos factures partent vers vos clients par une plateforme agréée (PA) partenaire, comme l’exige la réforme."],
-  ["📡", "Suivi des statuts", "Déposée, reçue, approuvée, refusée, encaissée… vous voyez où en est chaque facture, en temps réel."],
-  ["📥", "Réception des factures fournisseurs", "Les factures de vos fournisseurs arrivent dans votre espace : vous les approuvez, les refusez ou les marquez payées."],
-  ["📤", "E-reporting", "Les données de vos ventes hors factures électroniques sont préparées pour la déclaration à l’administration."],
-  ["🤖", "Des collaborateurs IA pour vous aider", "Camille surveille vos factures et vous alerte ; Lucas, l’Assistant Finance, répond à vos questions sur vos chiffres."],
+  ["Création au standard européen", "Factur-X (EN 16931) : un PDF lisible et des données structurées dans le même fichier, mentions vérifiées et numérotation continue."],
+  ["Suivi des statuts", "Déposée, reçue, approuvée, refusée, encaissée : vous voyez où en est chaque facture."],
+  ["Factures fournisseurs", "Elles arrivent dans votre espace : vous les approuvez, les refusez ou les marquez payées."],
+  ["Collaborateurs IA", "Camille surveille vos factures ; Lucas, l’Assistant Finance, répond à vos questions sur vos chiffres."],
 ];
 
 const CIRCUIT = [
   ["Vous", "créez la facture"],
-  ["NUMÉWEB", "vérifie et met au format Factur-X"],
+  ["NUMEWEB", "vérifie et met au format Factur-X"],
   ["Plateforme agréée", "transmet la facture"],
   ["Votre client", "la reçoit et répond"],
 ];
@@ -52,14 +50,13 @@ export default function FacturationElectroniquePage() {
       <Container>
         <section className="nw-rfe-hero">
           <div>
-            <Kicker>Réforme de la facturation électronique</Kicker>
+            <Kicker>Facturation électronique</Kicker>
             <h1 className="nw-rfe-titre">
               La facturation électronique, <span className="nw-accent">intégrée à votre équipe IA</span>
             </h1>
             <p className="nw-rfe-texte">
-              La réforme 2026 rend la facture électronique obligatoire pour toutes les entreprises françaises. Dans NUMÉWEB,
-              elle fait partie de la plateforme : vos factures sont créées au bon format, transmises via une plateforme agréée
-              partenaire et suivies par Camille, votre collaboratrice IA dédiée.
+              De plus en plus de pays rendent la facture électronique obligatoire entre entreprises. Avec NUMEWEB, vos
+              factures sont créées au standard européen et suivies par Camille, votre collaboratrice IA.
             </p>
             <div className="nw-btn-row">
               <PrimaryBtnLink href={session ? "/factures" : "/inscription"}>
@@ -79,9 +76,25 @@ export default function FacturationElectroniquePage() {
 
         <section className="nw-section">
           <TitreSection
-            kicker="Calendrier"
-            titre="Ce que la réforme change, et quand"
-            texte="Les factures entre entreprises (B2B) passent toutes au format électronique, via une plateforme agréée."
+            kicker="Pour toutes les entreprises"
+            titre="Tout le cycle de la facture"
+          />
+          <div className="nw-rfe-grille">
+            {ETAPES.map(([titre, texte], i) => (
+              <div key={titre} className="nw-etape">
+                <div className="nw-etape-num">{String(i + 1).padStart(2, "0")}</div>
+                <h3>{titre}</h3>
+                <p>{texte}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="nw-section">
+          <TitreSection
+            kicker="En France"
+            titre="La réforme 2026, déjà prise en charge"
+            texte="Les factures entre entreprises passent au format électronique et transitent par une plateforme agréée : NUMEWEB les y transmet pour vous."
           />
           <div className="nw-etapes">
             {CALENDRIER.map((c) => (
@@ -98,13 +111,12 @@ export default function FacturationElectroniquePage() {
 
         <section className="nw-section">
           <TitreSection
-            kicker="Le circuit"
+            kicker="Le circuit en France"
             titre="De votre facture à votre client"
-            texte="NUMÉWEB s’occupe de tout ce qui se passe entre la création et la réception."
           />
           <div className="nw-rfe-circuit">
             {CIRCUIT.map(([qui, quoi], i) => (
-              <div key={qui} className={`nw-rfe-maillon${qui === "NUMÉWEB" ? " fort" : ""}`}>
+              <div key={qui} className={`nw-rfe-maillon${qui === "NUMEWEB" ? " fort" : ""}`}>
                 <span className="nw-rfe-num">{i + 1}</span>
                 <strong>{qui}</strong>
                 <span>{quoi}</span>
@@ -113,32 +125,10 @@ export default function FacturationElectroniquePage() {
           </div>
         </section>
 
-        <section className="nw-section">
-          <TitreSection
-            kicker="Ce que fait NUMÉWEB"
-            titre="Tout le cycle de la facture, pris en charge"
-            texte="Émission, transmission, suivi, réception et déclarations : tout est dans votre espace."
-          />
-          <div className="nw-rfe-grille">
-            {ETAPES.map(([icone, titre, texte]) => (
-              <div key={titre} className="nw-etape">
-                <div className="nw-rfe-icone" aria-hidden="true">
-                  {icone}
-                </div>
-                <h3>{titre}</h3>
-                <p>{texte}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
         <section className="nw-final">
           <div className="nw-final-fond" aria-hidden="true" />
-          <h2>Passez à la facturation électronique avec vos collaborateurs IA</h2>
-          <p>
-            Et profitez du reste de la plateforme : communication, marketing, ventes, site web… chaque pôle a ses
-            assistants IA.
-          </p>
+          <h2>Passez à la facturation électronique</h2>
+          <p>Et profitez du reste de la plateforme : chaque pôle a ses assistants IA.</p>
           <div className="nw-final-actions">
             <Link href={session ? "/factures" : "/inscription"} className="nw-final-bouton">
               {session ? "Ouvrir mes factures" : "Créer le compte de mon entreprise"} <span aria-hidden="true">→</span>

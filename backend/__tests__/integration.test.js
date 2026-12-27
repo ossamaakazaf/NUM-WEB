@@ -14,7 +14,7 @@ describe.skipIf(!url)(
   () => {
     let pool;
     let app;
-    let token; // session de l'administrateur de NUMÉWEB SAS
+    let token; // session de l'administrateur de NUMEWEB SAS
     // Service d'e-mail simulé : garde les messages envoyés
     const sent = [];
     const mailer = {
@@ -59,7 +59,7 @@ describe.skipIf(!url)(
         name: 'Ossama',
         email: 'Admin@NumeWeb.fr',
         password: 'motdepasse-solide',
-        company: { name: 'NUMÉWEB SAS', siren: '732 829 320' },
+        company: { name: 'NUMEWEB SAS', siren: '732 829 320' },
       });
       expect(r.status).toBe(201);
       expect(r.body.user.role).toBe('owner');
@@ -77,7 +77,7 @@ describe.skipIf(!url)(
       city: 'Paris',
     };
     const draft = {
-      seller: { name: 'NUMÉWEB SAS', siren: '732829320', address },
+      seller: { name: 'NUMEWEB SAS', siren: '732829320', address },
       buyer: { name: 'Client SARL', siren: '552100554', address },
       operationCategory: 'services',
       issueDate: '2026-12-05',
@@ -199,7 +199,7 @@ describe.skipIf(!url)(
           name: 'Fournisseur SAS',
           siren: '552100554',
         },
-        buyer: { ...draft.buyer, name: 'NUMÉWEB SAS', siren: '732829320' },
+        buyer: { ...draft.buyer, name: 'NUMEWEB SAS', siren: '732829320' },
         number: 'FOURN-1',
       };
       const xml = buildCiiXml({
@@ -265,7 +265,7 @@ describe.skipIf(!url)(
         name: 'Autre',
         email: 'autre@numeweb.fr',
         password: 'motdepasse-solide',
-        company: { name: 'NUMÉWEB', siren: '732829320' },
+        company: { name: 'NUMEWEB', siren: '732829320' },
       });
       expect(memeSiren.status).toBe(409);
       const memeEmail = await register({
@@ -294,7 +294,7 @@ describe.skipIf(!url)(
       const t = ok.body.token;
       const me = await as(t)('get', '/auth/me');
       expect(me.body.user.email).toBe('admin@numeweb.fr');
-      expect(me.body.organization.name).toBe('NUMÉWEB SAS');
+      expect(me.body.organization.name).toBe('NUMEWEB SAS');
       await as(t)('post', '/auth/logout');
       expect((await as(t)('get', '/auth/me')).status).toBe(401);
       expect((await as(token)('get', '/auth/me')).status).toBe(200);
@@ -314,7 +314,7 @@ describe.skipIf(!url)(
       expect(mine.body.items.length).toBeGreaterThan(0);
       const id = mine.body.items.find((i) => i.direction === 'outgoing').id;
 
-      // Ni les factures émises par NUMÉWEB, ni la facture que celle-ci a reçue
+      // Ni les factures émises par NUMEWEB, ni la facture que celle-ci a reçue
       const list = await client('get', '/invoices');
       expect(list.body.items).toEqual([]);
       expect((await client('get', `/invoices/${id}`)).status).toBe(404);
@@ -356,7 +356,7 @@ describe.skipIf(!url)(
       );
       expect(info.body.invitation).toEqual({
         email: 'equipe@numeweb.fr',
-        organizationName: 'NUMÉWEB SAS',
+        organizationName: 'NUMEWEB SAS',
       });
 
       const accepted = await request(app)
@@ -404,7 +404,7 @@ describe.skipIf(!url)(
 
     it('met à jour la fiche entreprise et change le mot de passe', async () => {
       const profile = {
-        name: 'NUMÉWEB SAS',
+        name: 'NUMEWEB SAS',
         siret: '73282932000074',
         vatNumber: null,
         address,
@@ -453,7 +453,7 @@ describe.skipIf(!url)(
       });
       expect(inv.body.emailSent).toBe(true);
       expect(sent.at(-1).to).toBe('compta@numeweb.fr');
-      expect(sent.at(-1).subject).toContain('NUMÉWEB SAS');
+      expect(sent.at(-1).subject).toContain('NUMEWEB SAS');
       expect(lastLink()[1]).toBe(inv.body.token);
     });
 

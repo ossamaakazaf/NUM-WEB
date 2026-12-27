@@ -351,7 +351,7 @@ export default function InterfacePage() {
             </h2>
 
             <p style={{ margin: "0 0 16px", lineHeight: 1.75, opacity: 0.92 }}>
-              Décrivez votre activité, votre objectif et votre style. NUMÉWEB prépare une structure
+              Décrivez votre activité, votre objectif et votre style. NUMEWEB prépare une structure
               de site professionnelle, prête à être enrichie, personnalisée et pilotée.
             </p>
 
@@ -449,7 +449,7 @@ export default function InterfacePage() {
                         fontWeight: 700,
                       }}
                     >
-                      Structure prête à être transformée en site pilotable dans NUMÉWEB.
+                      Structure prête à être transformée en site pilotable dans NUMEWEB.
                     </div>
                   </div>
                 ) : (
@@ -480,7 +480,7 @@ export default function InterfacePage() {
             </div>
 
             <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 800 }}>
-              Vos pôles pilotés dans NUMÉWEB
+              Vos pôles pilotés dans NUMEWEB
             </h3>
 
             <div style={{ display: "grid", gap: 12 }}>
@@ -595,7 +595,7 @@ export default function InterfacePage() {
               </div>
 
               <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 800 }}>
-                Actions suggérées par NUMÉWEB
+                Actions suggérées par NUMEWEB
               </h3>
 
               <div style={{ display: "grid", gap: 10 }}>
@@ -633,7 +633,7 @@ export default function InterfacePage() {
           </div>
 
           <h3 style={{ margin: "0 0 14px", fontSize: "clamp(22px, 4vw, 30px)", fontWeight: 800 }}>
-            NUMÉWEB centralise votre écosystème
+            NUMEWEB centralise votre écosystème
           </h3>
 
           <div className="nw-interface-tools-grid">

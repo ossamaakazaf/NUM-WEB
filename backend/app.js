@@ -86,7 +86,7 @@ function createApp({ getPool, mailer, billing, translator }) {
   });
 
   app.get('/', (_req, res) => {
-    res.send('Backend NUMÉWEB opérationnel');
+    res.send('Backend NUMEWEB opérationnel');
   });
 
   // ===== (Move 5) Insert réel en DB + déduplication
@@ -177,7 +177,7 @@ function createApp({ getPool, mailer, billing, translator }) {
   app.use((_req, res) =>
     res.status(404).json({
       ok: false,
-      error: 'Cette adresse n’existe pas sur le serveur NUMÉWEB.',
+      error: 'Cette adresse n’existe pas sur le serveur NUMEWEB.',
     }),
   );
 

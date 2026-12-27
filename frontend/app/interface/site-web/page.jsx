@@ -149,7 +149,7 @@ export default function PageCreationSite() {
               color: "#0f172a",
             }}
           >
-            Générez un site web avec <span className="nw-accent">NUMÉWEB</span>
+            Générez un site web avec <span className="nw-accent">NUMEWEB</span>
           </h1>
 
           <p
@@ -161,7 +161,7 @@ export default function PageCreationSite() {
               fontSize: 16,
             }}
           >
-            NUMÉWEB remplit désormais les pages comme un vrai site professionnel,
+            NUMEWEB remplit désormais les pages comme un vrai site professionnel,
             avec un accueil plus dense et des pages métier beaucoup plus crédibles.
           </p>
         </div>

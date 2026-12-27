@@ -1,6 +1,6 @@
 ![CI](https://github.com/ossamaakazaf/num-web/actions/workflows/ci.yml/badge.svg?branch=main)
 
-# NUMÉWEB
+# NUMEWEB
 
 Plateforme de gestion d'activités assistée par IA : des « équipes IA » par pôle
 (marketing, commercial, informatique…), une interface de pilotage, des
