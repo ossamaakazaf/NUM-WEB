@@ -24,6 +24,14 @@ function createTranslateRouter({ translation }) {
     },
   });
 
+  router.get('/status', limiter, async (req, res, next) => {
+    try {
+      res.json(await translation.status());
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.post(
     '/',
     limiter,

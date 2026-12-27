@@ -95,4 +95,28 @@ describe.skipIf(!url)('traduction automatique du site', () => {
     expect(out.translations).toEqual({});
     expect(out.complete).toBe(false);
   });
+
+  it('explique en clair l’état de la traduction', async () => {
+    const r = await request(app).get('/api/v1/translate/status');
+    expect(r.body.ok).toBe(true);
+    expect(r.body.message).toMatch(/La traduction fonctionne/);
+
+    const { createTranslationService } = require('../translate/service');
+    const sansCle = createTranslationService({
+      getPool: () => pool,
+      translator: null,
+    });
+    expect((await sansCle.status()).message).toMatch(
+      /OPENAI_API_KEY est absente/,
+    );
+    const refusee = createTranslationService({
+      getPool: () => pool,
+      translator: async () => {
+        throw new Error('OpenAI 401 : invalid_api_key');
+      },
+    });
+    expect((await refusee.status()).message).toMatch(
+      /OpenAI refuse.*invalid_api_key/,
+    );
+  });
 });
