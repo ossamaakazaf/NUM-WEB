@@ -85,7 +85,12 @@ function createOpenAITranslator({
       }),
     });
     if (!res.ok) {
-      throw new Error(`OpenAI : ${res.status}`);
+      const detail = await res.json().catch(() => ({}));
+      throw new Error(
+        `OpenAI ${res.status} : ${detail?.error?.code || ''} ${detail?.error?.message || ''}`
+          .replace(/sk-[A-Za-z0-9_*-]+/g, 'sk-…')
+          .trim(),
+      );
     }
     const data = await res.json();
     const out = JSON.parse(data.choices?.[0]?.message?.content || '{}').t;
@@ -181,7 +186,42 @@ function createTranslationService({ getPool, translator }) {
     };
   }
 
-  return { enabled, translate };
+  // Diagnostic lisible : clé présente, base prête, traduction réelle d'un mot
+  async function status() {
+    if (!enabled) {
+      return {
+        ok: false,
+        enabled: false,
+        message:
+          'La traduction est désactivée : la variable OPENAI_API_KEY est absente du serveur backend (Render).',
+      };
+    }
+    try {
+      await getPool().query('select 1 from translations limit 1');
+    } catch (err) {
+      return {
+        ok: false,
+        enabled: true,
+        message: `La table des traductions n’est pas accessible : ${err.message}`,
+      };
+    }
+    try {
+      const [mot] = await translator('en', ['Bonjour']);
+      return {
+        ok: true,
+        enabled: true,
+        message: `La traduction fonctionne (« Bonjour » → « ${mot} »).`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        enabled: true,
+        message: `OpenAI refuse la traduction : ${err.message}`,
+      };
+    }
+  }
+
+  return { enabled, translate, status };
 }
 
 module.exports = {

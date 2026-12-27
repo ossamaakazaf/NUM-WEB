@@ -66,6 +66,9 @@ let server;
     server = app.listen(PORT, () => {
       console.log(`Serveur NUMÉWEB lancé sur http://localhost:${PORT}`);
       console.log(`[mail] e-mails ${mailStatus()}`);
+      console.log(
+        `[traduction] ${process.env.OPENAI_API_KEY ? 'activée' : 'désactivée : OPENAI_API_KEY absente'}`,
+      );
     });
 
     // Abonnements : webhook Stripe créé automatiquement vers ce serveur
