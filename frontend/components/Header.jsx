@@ -101,7 +101,7 @@ export default function Header() {
     <header className={`nw-header${defile ? " nw-defile" : ""}`}>
       <div className="nw-header-inner">
         <Link href="/" className="nw-logo" aria-label="NUMEWEB, accueil">
-          <LogoNW taille={34} />
+          <LogoNW largeur={46} />
           <span translate="no">NUMEWEB</span>
         </Link>
 

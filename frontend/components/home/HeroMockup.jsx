@@ -19,7 +19,7 @@ export default function HeroMockup() {
         <div className="nw-mock-corps">
           <aside className="nw-mock-side">
             <div className="nw-mock-logo">
-              <LogoNW taille={22} /> NUMEWEB
+              <LogoNW largeur={30} /> NUMEWEB
             </div>
             {[
               ["Tableau de bord", true],
