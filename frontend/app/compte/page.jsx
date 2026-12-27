@@ -526,7 +526,7 @@ function Bienvenue() {
   if (useSearchParams().get("bienvenue") !== "1") return null;
   return (
     <div className="nw-succes" style={{ marginBottom: 14 }}>
-      Bienvenue sur NUMÉWEB ! Complétez la fiche de votre entreprise : elle sera reprise sur toutes vos factures.
+      Bienvenue sur NUMEWEB ! Complétez la fiche de votre entreprise : elle sera reprise sur toutes vos factures.
     </div>
   );
 }

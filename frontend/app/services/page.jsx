@@ -26,7 +26,7 @@ export default function ServicesPage() {
               lineHeight: 1.7,
             }}
           >
-            NUMÉWEB réunit {SERVICES.length} pôles et {SERVICES.reduce((n, s) => n + s.people.length, 0)} collaborateurs
+            NUMEWEB réunit {SERVICES.length} pôles et {SERVICES.reduce((n, s) => n + s.people.length, 0)} collaborateurs
             IA spécialisés : communication, marketing, ventes, facturation électronique, relation client… Chaque pôle
             travaille pour vous depuis la même plateforme.
           </p>

@@ -55,7 +55,7 @@ function Formulaire() {
   return (
     <form onSubmit={valider} className="nw-form">
       <p style={{ margin: 0, lineHeight: 1.6 }}>
-        Vous êtes invité(e) à rejoindre <strong>{invitation.organizationName}</strong> sur NUMÉWEB avec
+        Vous êtes invité(e) à rejoindre <strong>{invitation.organizationName}</strong> sur NUMEWEB avec
         l’adresse <strong>{invitation.email}</strong>.
       </p>
       <div>

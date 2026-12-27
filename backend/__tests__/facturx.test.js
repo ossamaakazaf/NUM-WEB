@@ -16,7 +16,7 @@ const address = {
 function issuedInvoice(overrides = {}) {
   const base = {
     seller: {
-      name: 'NUMÉWEB SAS',
+      name: 'NUMEWEB SAS',
       siren: '732829320',
       address,
       legalForm: 'SAS',

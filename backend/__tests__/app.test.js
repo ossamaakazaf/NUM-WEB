@@ -9,7 +9,7 @@ function makeApp(query) {
   return createApp({ getPool: () => ({ query }) });
 }
 
-describe('API NUMÉWEB', () => {
+describe('API NUMEWEB', () => {
   it('GET /health répond ok', async () => {
     const res = await request(makeApp(vi.fn())).get('/health');
     expect(res.status).toBe(200);

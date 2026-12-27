@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import LogoNW from "./marque/LogoNW";
 import { NAVIGATION } from "../lib/navigation";
 import { SERVICES } from "../lib/services";
 import ChoixLangue from "./ChoixLangue";
@@ -11,12 +11,11 @@ export default function Footer() {
       <div className="nw-footer-inner">
         <div>
           <Link href="/" className="nw-logo" style={{ marginBottom: 12, padding: 0 }}>
-            <Image src="/logo-numeweb.png" alt="" width={30} height={30} style={{ width: 30, height: 30 }} />
-            <span translate="no">NUMÉWEB</span>
+            <LogoNW taille={30} />
+            <span translate="no">NUMEWEB</span>
           </Link>
           <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.6, maxWidth: 320 }}>
-            La plateforme de collaborateurs IA pour les entreprises : communication, marketing, ventes, site web et
-            facturation électronique conforme à la réforme 2026.
+            Vos collaborateurs IA pour la communication, le marketing, les ventes, votre site web et vos factures.
           </p>
         </div>
         <div>
@@ -36,14 +35,14 @@ export default function Footer() {
           ))}
         </div>
         <div>
-          <h4>NUMÉWEB</h4>
+          <h4>NUMEWEB</h4>
           <Link href="/abonnements">Abonnements</Link>
           <Link href="/inscription">Créer un compte</Link>
           <Link href="/connexion">Connexion</Link>
         </div>
       </div>
       <div className="nw-footer-bas">
-        <span>© {new Date().getFullYear()} NUMÉWEB. Tous droits réservés.</span>
+        <span>© {new Date().getFullYear()} NUMEWEB. Tous droits réservés.</span>
         <ChoixLangue />
       </div>
     </footer>

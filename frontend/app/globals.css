@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== Thème clair NUMÉWEB ===== */
+/* ===== Thème clair NUMEWEB ===== */
 :root {
   --nw-bg: #ffffff;
   --nw-text: #0f172a;
@@ -78,7 +78,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   background: transparent;
 }
 
-/* ===== Accent NUMÉWEB ===== */
+/* ===== Accent NUMEWEB ===== */
 .nw-accent {
   color: var(--nw-bleu);
   font-weight: inherit;
@@ -238,9 +238,9 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
-  width: 360px;
-  padding: 8px;
-  border-radius: 16px;
+  width: 240px;
+  padding: 6px;
+  border-radius: 14px;
   background: #ffffff;
   border: 1px solid var(--nw-line);
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
@@ -265,9 +265,9 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 .nw-menu-lien {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border-radius: 12px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 10px;
   transition: background 0.15s ease;
 }
 .nw-menu-lien:hover,
@@ -2283,7 +2283,7 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 .nw-rfe-maillon strong { font-size: 17px; color: #0f172a; }
 .nw-rfe-maillon span:last-child { color: #64748b; font-size: 14px; line-height: 1.5; }
 .nw-rfe-num { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: #eaf2ff; color: #2563eb; font-weight: 800; font-size: 13px; margin-bottom: 6px; }
-.nw-rfe-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.nw-rfe-grille { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .nw-rfe-icone { font-size: 26px; margin-bottom: 12px; }
 @media (max-width: 900px) {
   .nw-rfe-hero { grid-template-columns: 1fr; }
@@ -2442,8 +2442,50 @@ button.nw-offre-cta:disabled { opacity: .7; cursor: progress; transform: none; }
 .nw-tdb-abo em { font-style: normal; font-weight: 700; white-space: nowrap; }
 
 /* ===== Traduction automatique */
-html.nw-trad-attente body { opacity: 0; }
-body { transition: opacity .15s ease; }
+html.nw-trad-attente body > :not(.nw-intro) { opacity: 0; }
+body > * { transition: opacity .15s ease; }
 .nw-langue { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
 .nw-langue select { border: 1px solid #dbe3ef; border-radius: 8px; background: #fff; color: #0f172a; font: inherit; padding: 4px 8px; cursor: pointer; }
 html[dir="rtl"] body { text-align: right; }
+
+/* ===== Logo et animation d'accueil */
+.nw-logo-nw { display: block; flex-shrink: 0; }
+.nw-intro {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(120% 90% at 50% 45%, #0b1a3a 0%, #020617 70%);
+  transition: opacity .5s ease, visibility .5s;
+}
+html.nw-sans-intro .nw-intro { display: none; }
+html.nw-intro-active { overflow: hidden; }
+.nw-intro.sortie { opacity: 0; visibility: hidden; }
+.nw-intro-svg { width: min(92vw, 720px); height: auto; position: relative; transition: transform .5s ease; }
+.nw-intro.sortie .nw-intro-svg { transform: scale(1.06); }
+.nw-intro-lettre { stroke-dasharray: 1; stroke-dashoffset: 1; transform-box: fill-box; transform-origin: center; }
+.nw-intro.anime .nw-intro-lettre,
+.nw-intro.sortie .nw-intro-lettre { animation: nw-trace .6s cubic-bezier(.4,0,.2,1) forwards; animation-delay: calc(var(--i) * 90ms); }
+.nw-intro.anime .nw-intro-autre,
+.nw-intro.sortie .nw-intro-autre {
+  animation: nw-trace .6s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) forwards, nw-efface .4s ease 1150ms forwards;
+}
+.nw-intro-noeud { transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.nw-intro.anime .nw-intro-noeud,
+.nw-intro.sortie .nw-intro-noeud { animation: nw-pop .45s cubic-bezier(.34,1.56,.64,1) 1950ms forwards; }
+.nw-intro-nom { transform-box: fill-box; fill: #e0f2fe; font-weight: 800; font-size: 38px; letter-spacing: .32em; opacity: 0; }
+.nw-intro.anime .nw-intro-nom,
+.nw-intro.sortie .nw-intro-nom { animation: nw-apparait .6s ease 2150ms forwards; }
+.nw-intro-halo {
+  position: absolute; width: 70vmin; height: 70vmin; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(59,130,246,.38), transparent 65%);
+}
+.nw-intro.anime .nw-intro-halo { animation: nw-halo 1.2s ease 1850ms forwards; }
+.nw-intro-passer {
+  position: absolute; right: 24px; bottom: 24px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  background: transparent; color: rgba(226,232,240,.75); border: 1px solid rgba(226,232,240,.25); font: inherit; font-size: 13px;
+}
+.nw-intro-passer:hover { color: #fff; border-color: rgba(226,232,240,.6); }
+@keyframes nw-trace { to { stroke-dashoffset: 0; } }
+@keyframes nw-efface { to { opacity: 0; transform: translateY(16px) scale(.9); } }
+@keyframes nw-pop { to { transform: scale(1); } }
+@keyframes nw-apparait { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes nw-halo { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; } 100% { opacity: .7; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .nw-intro { display: none; } }

@@ -213,7 +213,7 @@ export default function FacturePage({ params }) {
                   <tr key={i}>
                     <td style={{ width: 170 }}>{new Date(e.createdAt).toLocaleString("fr-FR")}</td>
                     <td><b>{e.label}</b>{e.message ? ` : ${e.message}` : ""}</td>
-                    <td className="nw-muted">{e.source === "user" ? "Vous" : e.source === "platform" ? "Plateforme" : "NUMÉWEB"}</td>
+                    <td className="nw-muted">{e.source === "user" ? "Vous" : e.source === "platform" ? "Plateforme" : "NUMEWEB"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -25,7 +25,7 @@ const address = {
 function draft(overrides = {}) {
   return {
     seller: {
-      name: 'NUMÉWEB SAS',
+      name: 'NUMEWEB SAS',
       siren: SELLER_SIREN,
       address,
       legalForm: 'SAS',
@@ -107,7 +107,7 @@ describe('API /api/v1/invoices', () => {
     role: 'owner',
     org_id: 1,
     org_siren: SELLER_SIREN,
-    org_name: 'NUMÉWEB SAS',
+    org_name: 'NUMEWEB SAS',
     org_profile: {},
   };
   const isSessionQuery = (sql) => sql.includes('from sessions s');
@@ -348,7 +348,7 @@ describe('n° de TVA et messages d’erreur', () => {
     expect(res.body.validation.body.message).toBe(res.body.error);
     const inconnue = await request(app).get('/api/v1/nulle-part');
     expect(inconnue.body.error).toBe(
-      'Cette adresse n’existe pas sur le serveur NUMÉWEB.',
+      'Cette adresse n’existe pas sur le serveur NUMEWEB.',
     );
   });
 });

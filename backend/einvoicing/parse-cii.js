@@ -1,5 +1,5 @@
 // Lecture d'une facture reçue au format CII (XML seul ou extrait d'un Factur-X)
-// pour l'enregistrer dans NUMÉWEB.
+// pour l'enregistrer dans NUMEWEB.
 
 const { XMLParser } = require('fast-xml-parser');
 

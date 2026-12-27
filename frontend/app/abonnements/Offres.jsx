@@ -6,7 +6,7 @@ import { TitreSection } from "../../components/home/Sections";
 import { useSession } from "../../lib/compte";
 import { payer, OFFRES_NOMS } from "../../lib/abonnement";
 
-// Offres NUMÉWEB. Prix HT par mois ; en annuel, 2 mois sont offerts.
+// Offres NUMEWEB. Prix HT par mois ; en annuel, 2 mois sont offerts.
 const OFFRES = [
   {
     cle: "essentiel",
@@ -16,7 +16,7 @@ const OFFRES = [
     annuel: 24,
     cta: { label: "Commencer avec Essentiel", href: "/inscription" },
     points: [
-      "Facturation électronique conforme à la réforme 2026, jusqu’à 100 factures par mois",
+      "Facturation électronique (standard européen), jusqu’à 100 factures par mois",
       "Assistant Finance + 1 pôle de collaborateurs IA au choix",
       "Tableau de bord et indicateurs",
       "Automatisations de base",
@@ -126,8 +126,7 @@ export default function Offres({ demande }) {
             Choisissez votre <span className="nw-accent">équipe IA</span>
           </h1>
           <p className="nw-rfe-texte" style={{ margin: "0 auto 18px" }}>
-            Toutes les offres incluent la facturation électronique conforme à la réforme 2026, transmise via une
-            plateforme agréée partenaire, et des collaborateurs IA pour votre entreprise.
+            Toutes les offres incluent vos collaborateurs IA et la facturation électronique.
           </p>
           <div className="nw-periode" role="group" aria-label="Période de facturation">
             <button type="button" className={annuel ? "" : "actif"} onClick={() => setAnnuel(false)} aria-pressed={!annuel}>

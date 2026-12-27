@@ -92,7 +92,7 @@ export default function SiteRenderer({
             {/* LOGO NUMEWEB */}
             <Image
               src="/logo-numeweb.png"
-              alt="NUMÉWEB"
+              alt="NUMEWEB"
               width={36}
               height={36}
               style={{

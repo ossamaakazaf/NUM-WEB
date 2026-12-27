@@ -70,10 +70,10 @@ function createOpenAITranslator({
           {
             role: 'system',
             content:
-              `You translate the user interface of NUMÉWEB, a French SaaS platform of AI collaborators ` +
+              `You translate the user interface of NUMEWEB, a French SaaS platform of AI collaborators ` +
               `for businesses (marketing, communication, sales, AI website builder, French e-invoicing reform 2026). ` +
               `Translate each French string into ${language}, in a natural, professional tone suited to a web app. ` +
-              `Rules: keep "NUMÉWEB", product names, people's first names, emojis, numbers, amounts, dates, ` +
+              `Rules: keep "NUMEWEB", product names, people's first names, emojis, numbers, amounts, dates, ` +
               `e-mail addresses, URLs and punctuation such as "→", "·", "✓" unchanged; keep leading/trailing spaces; ` +
               `keep French legal or administrative terms that have no equivalent (SIREN, SIRET, TVA, RCS, Factur-X) ` +
               `and add nothing else. The strings come in page order: a sentence is sometimes split into several strings by ` +
