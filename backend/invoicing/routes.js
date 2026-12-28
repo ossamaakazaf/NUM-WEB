@@ -194,7 +194,7 @@ function createInvoicingRouter({ getPool }) {
              and (data->>'dueDate')::date < current_date), 0) as en_retard,
            count(*) filter (where status = 'draft') as brouillons_nb,
            count(*) filter (where direction = 'outgoing' and status = 'issued'
-             and platform_id is null) as a_envoyer_nb,
+             and platform_id is null and buyer_siren is not null) as a_envoyer_nb,
            count(*) filter (where direction = 'incoming' and paid_at is null
              and coalesce(lifecycle_code, 0) not in (210, 213)) as a_payer_nb,
            coalesce(sum(total_ttc) filter (where direction = 'incoming' and paid_at is null
@@ -298,6 +298,31 @@ function createInvoicingRouter({ getPool }) {
          where id = $1 returning *`,
         [row.id, number, req.organization.logoHash || null],
       );
+      // Vente à un client établi hors de France : elle ne passe pas par la
+      // plateforme agréée et se déclare en e-reporting (opération internationale)
+      if (!row.buyer_siren) {
+        const d = row.data;
+        await client.query(
+          `insert into ereporting_entries(seller_siren, kind, operation_date, operation_category,
+             vat_rate, amount_ht, amount_vat, country, description)
+           select $1, 'international_sale', $2, $3, b.rate, b.base, b.vat, $4, $5
+           from jsonb_to_recordset($6::jsonb) as b(rate numeric, base numeric, vat numeric)`,
+          [
+            row.seller_siren,
+            d.issueDate,
+            d.operationCategory,
+            d.buyer?.address?.country || null,
+            `Facture ${number} – ${d.buyer?.name || ''}`.slice(0, 500),
+            JSON.stringify(
+              (d.vatBreakdown || []).map((v) => ({
+                rate: v.rate,
+                base: v.baseHt,
+                vat: v.vatAmount,
+              })),
+            ),
+          ],
+        );
+      }
       await client.query('commit');
       res.json({ ok: true, invoice: toInvoice(updated.rows[0]) });
     } catch (err) {

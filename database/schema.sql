@@ -20,7 +20,7 @@ create table if not exists invoices (
   direction text not null default 'outgoing' check (direction in ('outgoing', 'incoming')),
   number text, -- attribué à l'émission, ex. F-2026-00001
   seller_siren char(9) not null,
-  buyer_siren char(9) not null,
+  buyer_siren char(9), -- null : client établi hors de France
   total_ht numeric(14, 2) not null,
   total_vat numeric(14, 2) not null,
   total_ttc numeric(14, 2) not null,

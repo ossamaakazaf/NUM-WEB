@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import { Container, Kicker, Glass, BtnLink } from "../../../components/Ui";
 import { api, euros, dateFr, Badge, CATEGORIES } from "../../../lib/factures";
 import Apercu from "../../../components/factures/Apercu";
+import { nomPays } from "../../../lib/pays";
 
 const STATUTS_ACHETEUR = [
   { code: 204, label: "Prise en charge" },
@@ -83,6 +84,8 @@ export default function FacturePage({ params }) {
 
   const recue = f.direction === "incoming";
   const autre = recue ? f.seller : f.buyer;
+  // Client établi hors de France : pas de plateforme agréée, PDF envoyé directement
+  const clientEtranger = !recue && !f.buyer?.siren;
 
   return (
     <main>
@@ -109,7 +112,7 @@ export default function FacturePage({ params }) {
               👁 Voir avant l’envoi
             </button>
           )}
-          {!recue && f.status === "issued" && !f.platformId && (
+          {!recue && !clientEtranger && f.status === "issued" && !f.platformId && (
             <button className="nw-btn nw-btn-primaire" disabled={occupe} onClick={() => action("send", null, "Facture déposée sur la plateforme agréée.")}>
               Envoyer via la plateforme agréée
             </button>
@@ -140,6 +143,11 @@ export default function FacturePage({ params }) {
             ))}
           </div>
         )}
+        {clientEtranger && f.status === "issued" && (
+          <div className="nw-muted" style={{ marginBottom: 10, fontSize: 14 }}>
+            Client établi hors de France : cette facture ne passe pas par la plateforme agréée. Téléchargez le PDF Factur-X et envoyez-le à votre client ; la vente figure déjà dans votre e-reporting (opération internationale).
+          </div>
+        )}
         {message && <div className="nw-succes" style={{ marginBottom: 10 }}>{message}</div>}
         {erreur && <div className="nw-erreur" style={{ marginBottom: 10 }}>{erreur}</div>}
 
@@ -151,8 +159,9 @@ export default function FacturePage({ params }) {
               {autre?.address?.line1}
               <br />
               {autre?.address?.postalCode} {autre?.address?.city}
+              {autre?.address?.country && autre.address.country !== "FR" ? ` (${nomPays(autre.address.country)})` : ""}
               <br />
-              SIREN {autre?.siren}
+              {autre?.siren ? `SIREN ${autre.siren}` : autre?.registrationNumber ? `N° d’immatriculation ${autre.registrationNumber}` : ""}
               {autre?.vatNumber ? ` · TVA ${autre.vatNumber}` : ""}
             </div>
           </Glass>
@@ -242,6 +251,10 @@ export default function FacturePage({ params }) {
                   >
                     Émettre la facture
                   </button>
+                ) : clientEtranger ? (
+                  <a className="nw-btn nw-btn-primaire" href={`/api/factures/invoices/${id}/facturx.pdf`} download>
+                    Télécharger le PDF à envoyer au client
+                  </a>
                 ) : (
                   <button
                     type="button"

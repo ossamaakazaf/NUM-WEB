@@ -272,6 +272,104 @@ describe('API /api/v1/invoices', () => {
   });
 });
 
+describe('factures à des clients étrangers', () => {
+  const { invoiceDraft } = require('../invoicing/schema');
+  const check = (o) =>
+    invoiceDraft.validate(o, { abortEarly: true, convert: true });
+  const be = {
+    name: 'Gand BV',
+    vatNumber: 'be 0987.654.321',
+    registrationNumber: '0987654321',
+    address: {
+      line1: 'Korenmarkt 1',
+      postalCode: '9000',
+      city: 'Gent',
+      country: 'BE',
+    },
+  };
+  const zero = [
+    { description: 'Conseil', quantity: 1, unitPrice: 1000, vatRate: 0 },
+  ];
+
+  it('accepte un client belge sans SIREN, en autoliquidation, avec la mention', () => {
+    const { error, value } = check(
+      draft({ buyer: be, lines: zero, vatRegime: 'autoliquidation' }),
+    );
+    expect(error).toBeUndefined();
+    expect(value.buyer.vatNumber).toBe('BE0987654321');
+    expect(value.buyer.siren).toBeNull();
+    expect(value.vatExemptionReason).toMatch(/283-2/);
+  });
+
+  it('exige toujours le SIREN d’un client établi en France', () => {
+    const { error } = check(
+      draft({ buyer: { name: 'X', address }, lines: zero }),
+    );
+    expect(error).toBeDefined();
+  });
+
+  it('refuse les régimes incohérents', () => {
+    const msg = (o) => check(o).error?.message;
+    expect(
+      msg(
+        draft({
+          buyer: { ...be, vatNumber: null },
+          lines: zero,
+          vatRegime: 'autoliquidation',
+        }),
+      ),
+    ).toMatch(/n° de TVA intracommunautaire est obligatoire/);
+    expect(msg(draft({ buyer: be, vatRegime: 'autoliquidation' }))).toMatch(
+      /mettez toutes les lignes à 0 %/,
+    );
+    expect(
+      msg(draft({ buyer: be, lines: zero, vatRegime: 'hors_champ' })),
+    ).toMatch(/hors de l’Union européenne/);
+    expect(
+      msg(draft({ buyer: be, lines: zero, vatRegime: 'intracom' })),
+    ).toMatch(/livraisons de biens/);
+    expect(
+      msg(
+        draft({
+          buyer: { ...be, vatNumber: 'BE12' },
+          lines: zero,
+          vatRegime: 'autoliquidation',
+        }),
+      ),
+    ).toMatch(/format attendu pour son pays/);
+  });
+
+  it('accepte un client suisse en TVA non applicable (art. 259-1)', () => {
+    const { error, value } = check(
+      draft({
+        buyer: {
+          name: 'Genève SA',
+          address: {
+            line1: 'Rue du Rhône 1',
+            postalCode: '1204',
+            city: 'Genève',
+            country: 'CH',
+          },
+        },
+        lines: zero,
+        vatRegime: 'hors_champ',
+      }),
+    );
+    expect(error).toBeUndefined();
+    expect(value.vatExemptionReason).toMatch(/259-1/);
+  });
+
+  it('propose le régime selon le pays et les opérations', () => {
+    const { suggestedRegime } = require('../invoicing/regimes');
+    const { isEU } = require('../accounts/countries');
+    expect(suggestedRegime('FR', 'services', { isEU })).toBe('france');
+    expect(suggestedRegime('DE', 'services', { isEU })).toBe('autoliquidation');
+    expect(suggestedRegime('DE', 'biens', { isEU })).toBe('intracom');
+    expect(suggestedRegime('US', 'biens', { isEU })).toBe('export');
+    expect(suggestedRegime('US', 'services', { isEU })).toBe('hors_champ');
+  });
+});
+
 describe('n° de TVA et messages d’erreur', () => {
   const { invoiceDraft } = require('../invoicing/schema');
   const base = {

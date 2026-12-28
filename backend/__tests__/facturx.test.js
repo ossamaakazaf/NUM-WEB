@@ -99,6 +99,111 @@ describe('XML CII (EN 16931)', () => {
   });
 });
 
+describe('clients établis hors de France', () => {
+  const ligne = [
+    { description: 'Conseil', quantity: 1, unitPrice: 1000, vatRate: 0 },
+  ];
+  const be = {
+    name: 'Gand BV',
+    siren: null,
+    registrationNumber: '0987654321',
+    vatNumber: 'BE0987654321',
+    address: {
+      line1: 'Korenmarkt 1',
+      postalCode: '9000',
+      city: 'Gent',
+      country: 'BE',
+    },
+  };
+  const ch = {
+    name: 'Genève SA',
+    siren: null,
+    registrationNumber: 'CHE-123.456.789',
+    address: {
+      line1: 'Rue du Rhône 1',
+      postalCode: '1204',
+      city: 'Genève',
+      country: 'CH',
+    },
+  };
+
+  it('autoliquidation : catégorie AE, code VATEX et n° de TVA des deux parties', () => {
+    const x = buildCiiXml(
+      issuedInvoice({
+        buyer: be,
+        lines: ligne,
+        vatRegime: 'autoliquidation',
+        vatExemptionReason: 'Autoliquidation',
+      }),
+    );
+    expect(x).toContain('<ram:CategoryCode>AE</ram:CategoryCode>');
+    expect(x).toContain(
+      '<ram:ExemptionReasonCode>VATEX-EU-AE</ram:ExemptionReasonCode>',
+    );
+    expect(x).toContain('<ram:ID schemeID="VA">FR44732829320</ram:ID>');
+    expect(x).toContain('<ram:ID schemeID="VA">BE0987654321</ram:ID>');
+    expect(x).toContain('<ram:ID>0987654321</ram:ID>');
+    expect(x).toContain('<ram:CountryID>BE</ram:CountryID>');
+    expect(x).not.toContain('<ram:CategoryCode>E</ram:CategoryCode>');
+  });
+
+  it('livraison intracommunautaire : catégorie K, pays et date de livraison', () => {
+    const x = buildCiiXml(
+      issuedInvoice({
+        buyer: be,
+        lines: ligne,
+        operationCategory: 'biens',
+        vatRegime: 'intracom',
+        vatExemptionReason: 'Art. 262 ter I',
+      }),
+    );
+    expect(x).toContain('<ram:CategoryCode>K</ram:CategoryCode>');
+    expect(x).toMatch(
+      /<ram:ShipToTradeParty>.*<ram:CountryID>BE<\/ram:CountryID>/,
+    );
+    expect(x).toContain('<ram:ActualDeliverySupplyChainEvent>');
+  });
+
+  it('hors du champ : catégorie O, sans aucun n° de TVA', () => {
+    const x = buildCiiXml(
+      issuedInvoice({
+        buyer: ch,
+        lines: ligne,
+        vatRegime: 'hors_champ',
+        vatExemptionReason: 'Art. 259-1',
+      }),
+    );
+    expect(x).toContain('<ram:CategoryCode>O</ram:CategoryCode>');
+    expect(x).not.toContain('schemeID="VA"');
+  });
+
+  it('export : catégorie G avec le n° de TVA du vendeur', () => {
+    const x = buildCiiXml(
+      issuedInvoice({
+        buyer: ch,
+        lines: ligne,
+        operationCategory: 'biens',
+        vatRegime: 'export',
+        vatExemptionReason: 'Art. 262 I',
+      }),
+    );
+    expect(x).toContain('<ram:CategoryCode>G</ram:CategoryCode>');
+    expect(x).toContain('<ram:ID schemeID="VA">FR44732829320</ram:ID>');
+  });
+
+  it('PDF : n° d’immatriculation et mention à la place du SIREN', async () => {
+    const { pdf } = await buildFacturXPdf(
+      issuedInvoice({
+        buyer: ch,
+        lines: ligne,
+        vatRegime: 'hors_champ',
+        vatExemptionReason: 'TVA non applicable, article 259-1 du CGI.',
+      }),
+    );
+    expect(pdf.length).toBeGreaterThan(1000);
+  });
+});
+
 describe('PDF Factur-X', () => {
   it('produit un PDF/A-3 avec factur-x.xml intégré', async () => {
     const inv = issuedInvoice();

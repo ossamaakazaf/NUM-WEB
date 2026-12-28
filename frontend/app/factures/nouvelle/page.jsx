@@ -7,16 +7,51 @@ import { api, euros, CATEGORIES, TAUX_TVA, CLE_BROUILLON, normaliserTva, tvaDepu
 import { useSession, appelCompte, rafraichirSession, versConnexion } from "../../../lib/compte";
 import Apercu from "../../../components/factures/Apercu";
 import { lireErreur, requete } from "../../../lib/erreurs";
+import { EXEMPLE_TVA, estUE, listePays } from "../../../lib/pays";
+
+// Régimes de TVA pour un client établi hors de France (voir backend/invoicing/regimes.js)
+const REGIMES = {
+  autoliquidation: {
+    titre: "Autoliquidation – prestation de services à un professionnel de l’UE",
+    mention: "Autoliquidation : TVA due par le preneur (article 283-2 du CGI ; article 196 de la directive 2006/112/CE).",
+    ue: true,
+    operations: ["services", "mixte"],
+  },
+  intracom: {
+    titre: "Livraison intracommunautaire de biens (exonérée)",
+    mention: "Exonération de TVA, article 262 ter I du CGI : livraison intracommunautaire de biens.",
+    ue: true,
+    operations: ["biens", "mixte"],
+  },
+  export: {
+    titre: "Exportation de biens hors UE (exonérée)",
+    mention: "Exonération de TVA, article 262 I du CGI : exportation de biens.",
+    ue: false,
+    operations: ["biens", "mixte"],
+  },
+  hors_champ: {
+    titre: "Prestation de services hors UE (TVA non applicable)",
+    mention: "TVA non applicable, article 259-1 du CGI : prestation de services à un preneur établi hors de l’Union européenne.",
+    ue: false,
+    operations: ["services", "mixte"],
+  },
+};
+const etranger = (pays) => Boolean(pays) && pays !== "FR" && pays !== "MC";
+const regimeConseille = (pays, categorie) =>
+  !etranger(pays) ? "france" : estUE(pays) ? (categorie === "biens" ? "intracom" : "autoliquidation") : categorie === "biens" ? "export" : "hors_champ";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const dansJours = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const adresseVide = { line1: "", line2: "", postalCode: "", city: "", country: "FR" };
-const partieVide = { name: "", siren: "", vatNumber: "", email: "", address: { ...adresseVide } };
+const partieVide = { name: "", siren: "", registrationNumber: "", vatNumber: "", email: "", address: { ...adresseVide } };
 const ligneVide = () => ({ description: "", quantity: 1, unitPrice: 0, discount: 0, vatRate: 20 });
 
 function nettoyer(p) {
   const out = { ...p, address: { ...p.address } };
   for (const k of ["vatNumber", "email", "siret"]) if (!out[k]) out[k] = null;
+  if ("registrationNumber" in out && !out.registrationNumber) out.registrationNumber = null;
+  // Client établi hors de France : pas de SIREN
+  if (out.address.country && out.address.country !== "FR" && !out.siren) out.siren = null;
   if (!out.address.line2) out.address.line2 = null;
   for (const k of ["legalForm", "rcs"]) if (k in out && !out[k]) out[k] = null;
   if ("shareCapital" in out) out.shareCapital = out.shareCapital === "" || out.shareCapital == null ? null : Number(out.shareCapital);
@@ -32,9 +67,11 @@ function Champ({ label, children }) {
   );
 }
 
-function Partie({ titre, valeur, onChange, vendeur, sirenFixe }) {
+function Partie({ titre, valeur, onChange, vendeur, sirenFixe, pays }) {
   const set = (k, v) => onChange({ ...valeur, [k]: v });
   const setA = (k, v) => onChange({ ...valeur, address: { ...valeur.address, [k]: v } });
+  const code = valeur.address.country || "FR";
+  const enFrance = vendeur || code === "FR";
   return (
     <Glass style={{ padding: 16 }}>
       <div className="nw-h2">{titre}</div>
@@ -42,6 +79,16 @@ function Partie({ titre, valeur, onChange, vendeur, sirenFixe }) {
         <Champ label="Raison sociale *">
           <input className="nw-input" value={valeur.name} onChange={(e) => set("name", e.target.value)} required />
         </Champ>
+        {!vendeur && (
+          <Champ label="Pays *">
+            <select className="nw-select" value={code} onChange={(e) => setA("country", e.target.value)} translate="no">
+              {(pays.length ? pays : [{ code, nom: code }]).map((p) => (
+                <option key={p.code} value={p.code}>{p.nom}</option>
+              ))}
+            </select>
+          </Champ>
+        )}
+        {enFrance ? (
         <div className="nw-grid2">
           <Champ label="SIREN *">
             <input
@@ -65,6 +112,29 @@ function Partie({ titre, valeur, onChange, vendeur, sirenFixe }) {
             />
           </Champ>
         </div>
+        ) : (
+          <div className="nw-grid2">
+            <Champ label="N° d’immatriculation de l’entreprise">
+              <input
+                className="nw-input"
+                value={valeur.registrationNumber || ""}
+                onChange={(e) => set("registrationNumber", e.target.value)}
+                placeholder="Registre du commerce ou équivalent"
+                translate="no"
+              />
+            </Champ>
+            <Champ label={estUE(code) ? "N° de TVA intracommunautaire *" : "N° de TVA ou fiscal local"}>
+              <input
+                className="nw-input"
+                value={valeur.vatNumber || ""}
+                onChange={(e) => set("vatNumber", e.target.value)}
+                placeholder={EXEMPLE_TVA[code] ? `ex. ${EXEMPLE_TVA[code]}` : ""}
+                required={estUE(code)}
+                translate="no"
+              />
+            </Champ>
+          </div>
+        )}
         <Champ label="Adresse *">
           <input className="nw-input" value={valeur.address.line1} onChange={(e) => setA("line1", e.target.value)} required />
         </Champ>
@@ -112,6 +182,13 @@ export default function NouvelleFacturePage() {
   const [motifExoneration, setMotifExoneration] = useState("");
   const [penalites, setPenalites] = useState(12.15);
   const [notes, setNotes] = useState("");
+  // Noms des pays calculés dans le navigateur (ils diffèrent parfois de ceux du serveur)
+  const [pays, setPays] = useState([]);
+  useEffect(() => {
+    queueMicrotask(() => setPays(listePays("fr")));
+  }, []);
+  // Régime choisi pour un client étranger ; null = régime conseillé
+  const [regimeChoisi, setRegimeChoisi] = useState(null);
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [memoriser, setMemoriser] = useState(true);
@@ -163,13 +240,33 @@ export default function NouvelleFacturePage() {
     return { ht: ht / 100, tva: tva / 100, ttc: (ht + tva) / 100 };
   }, [lignes]);
 
+  const paysClient = client.address.country || "FR";
+  const regimesPossibles = etranger(paysClient)
+    ? Object.keys(REGIMES).filter((k) => REGIMES[k].ue === estUE(paysClient) && REGIMES[k].operations.includes(categorie))
+    : [];
+  const regime = !etranger(paysClient)
+    ? "france"
+    : regimesPossibles.includes(regimeChoisi)
+      ? regimeChoisi
+      : regimeConseille(paysClient, categorie);
+  const sansTvaFrancaise = regime !== "france";
+  // Sans TVA française, toutes les lignes sont à 0 %
+  if (sansTvaFrancaise && lignes.some((l) => Number(l.vatRate) !== 0)) {
+    setLignes((ls) => ls.map((l) => ({ ...l, vatRate: 0 })));
+  }
   const aTauxZero = lignes.some((l) => Number(l.vatRate) === 0);
   const setLigne = (i, k, v) => setLignes((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+
+  // Vendeur : entreprise du compte, établie en France (SIREN), sans n° d'immatriculation étranger
+  function vendeurPourEnvoi() {
+    const { registrationNumber: _r, ...v } = nettoyer(vendeur);
+    return v;
+  }
 
   // Facture telle qu'elle sera envoyée au serveur
   function corpsFacture() {
     return {
-      seller: nettoyer(vendeur),
+      seller: vendeurPourEnvoi(),
       buyer: nettoyer(client),
       deliveryAddress: livraisonDifferente ? { ...livraison, line2: livraison.line2 || null } : null,
       operationCategory: categorie,
@@ -184,7 +281,9 @@ export default function NouvelleFacturePage() {
         discount: Number(l.discount || 0),
         vatRate: Number(l.vatRate),
       })),
-      vatExemptionReason: aTauxZero ? motifExoneration || null : null,
+      vatRegime: regime,
+      // Client étranger : la mention légale du régime est ajoutée par le serveur
+      vatExemptionReason: !sansTvaFrancaise && aTauxZero ? motifExoneration || null : null,
       paymentTerms: { latePenaltyRate: Number(penalites), fixedRecoveryFee: 40 },
       notes: notes || null,
     };
@@ -266,7 +365,7 @@ export default function NouvelleFacturePage() {
                 </label>
               )}
             </div>
-            <Partie titre="Client" valeur={client} onChange={setClient} />
+            <Partie titre="Client" valeur={client} onChange={setClient} pays={pays} />
           </div>
 
           <Glass style={{ padding: 16 }}>
@@ -317,6 +416,28 @@ export default function NouvelleFacturePage() {
             )}
           </Glass>
 
+          {sansTvaFrancaise && (
+            <Glass style={{ padding: 16 }}>
+              <div className="nw-h2">TVA : client établi hors de France</div>
+              <Champ label="Régime de TVA *">
+                <select className="nw-select" value={regime} onChange={(e) => setRegimeChoisi(e.target.value)}>
+                  {regimesPossibles.map((k) => (
+                    <option key={k} value={k}>{REGIMES[k].titre}</option>
+                  ))}
+                </select>
+              </Champ>
+              <p className="nw-muted" style={{ margin: "10px 0 0", fontSize: 14 }}>
+                Aucune TVA française n’est facturée. Mention ajoutée sur la facture : « {REGIMES[regime].mention} »
+              </p>
+              <p className="nw-muted" style={{ margin: "6px 0 0", fontSize: 13 }}>
+                {REGIMES[regime].ue
+                  ? "Vérifiez le n° de TVA du client sur le site VIES de la Commission européenne, et déclarez l’opération sur votre déclaration européenne de services ou d’échanges de biens."
+                  : "Conservez la preuve que le client est une entreprise établie hors de l’Union européenne (et, pour des biens, la preuve de leur sortie de l’UE, comme la déclaration en douane)."}{" "}
+                Cette facture ne passe pas par la plateforme agréée : envoyez le PDF à votre client. La vente est déclarée automatiquement dans votre e-reporting.
+              </p>
+            </Glass>
+          )}
+
           <Glass style={{ padding: 16, overflowX: "auto" }}>
             <div className="nw-h2">Lignes</div>
             <table className="nw-table">
@@ -338,7 +459,7 @@ export default function NouvelleFacturePage() {
                     <td><input className="nw-input" type="number" step="0.01" min="0" value={l.unitPrice} onChange={(e) => setLigne(i, "unitPrice", e.target.value)} required /></td>
                     <td><input className="nw-input" type="number" step="0.01" min="0" value={l.discount} onChange={(e) => setLigne(i, "discount", e.target.value)} /></td>
                     <td>
-                      <select className="nw-select" value={l.vatRate} onChange={(e) => setLigne(i, "vatRate", e.target.value)}>
+                      <select className="nw-select" value={l.vatRate} onChange={(e) => setLigne(i, "vatRate", e.target.value)} disabled={sansTvaFrancaise}>
                         {TAUX_TVA.map((t) => (
                           <option key={t} value={t}>{String(t).replace(".", ",")} %</option>
                         ))}
@@ -359,7 +480,7 @@ export default function NouvelleFacturePage() {
                 <div style={{ fontSize: 18 }}>Total TTC : <b>{euros(totaux.ttc)}</b></div>
               </div>
             </div>
-            {aTauxZero && (
+            {aTauxZero && !sansTvaFrancaise && (
               <div style={{ marginTop: 12 }}>
                 <Champ label="Motif d’exonération de TVA * (ex. TVA non applicable, art. 293 B du CGI)">
                   <input className="nw-input" value={motifExoneration} onChange={(e) => setMotifExoneration(e.target.value)} required />
