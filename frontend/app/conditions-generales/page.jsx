@@ -87,6 +87,13 @@ export default function ConditionsGenerales() {
         lui appartient d’exporter et de conserver ses factures pendant les durées légales applicables
         (en France, dix ans).
       </p>
+      <p>
+        Pour un client établi hors de France, la Plateforme propose le régime de TVA qui correspond le plus souvent
+        à la situation (autoliquidation, livraison intracommunautaire, exportation, prestation hors du champ de la
+        TVA française) et ajoute la mention légale correspondante. Ce choix reste celui du Client, qui vérifie qu’il
+        convient à son opération, contrôle le numéro de TVA de son client, conserve les justificatifs requis et
+        accomplit ses déclarations (déclaration européenne de services, déclaration d’échanges de biens).
+      </p>
 
       <h2>8. Prix et paiement</h2>
       <p>

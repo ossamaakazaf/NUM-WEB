@@ -16,6 +16,7 @@ const {
 const fontkit = require('@pdf-lib/fontkit');
 const { buildCiiXml } = require('./cii');
 const { frenchVatNumber } = require('./siren');
+const { isEU } = require('../accounts/countries');
 
 const ASSETS = path.join(__dirname, 'assets');
 const read = (f) => fs.readFileSync(path.join(ASSETS, f));
@@ -146,13 +147,21 @@ function partyLines(p, { withVat }) {
   const a = p.address;
   const vat =
     p.vatNumber ||
-    (withVat && (a.country || 'FR') === 'FR' ? frenchVatNumber(p.siren) : null);
+    (withVat && (a.country || 'FR') === 'FR' && p.siren
+      ? frenchVatNumber(p.siren)
+      : null);
   return [
     a.line1,
     a.line2,
     `${a.postalCode} ${a.city}${a.country && a.country !== 'FR' ? ` (${a.country})` : ''}`,
-    `SIREN : ${p.siren}`,
-    vat ? `TVA intracom. : ${vat}` : null,
+    p.siren
+      ? `SIREN : ${p.siren}`
+      : p.registrationNumber
+        ? `N° d’immatriculation : ${p.registrationNumber}`
+        : null,
+    vat
+      ? `${isEU(a.country || 'FR') ? 'TVA intracom.' : 'N° de TVA'} : ${vat}`
+      : null,
     p.email,
   ].filter(Boolean);
 }

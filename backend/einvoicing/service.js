@@ -52,6 +52,14 @@ async function sendInvoice(db, platform, id, siren) {
     throw new HttpError(409, 'Seule une facture émise peut être envoyée');
   }
   if (row.platform_id) throw new HttpError(409, 'Facture déjà envoyée');
+  // La plateforme agréée ne transmet que les factures entre entreprises établies
+  // en France ; une vente à un client étranger relève de l'e-reporting
+  if (!row.buyer_siren) {
+    throw new HttpError(
+      409,
+      'Cette facture est adressée à un client établi hors de France : elle ne passe pas par la plateforme agréée. Envoyez-lui directement le PDF Factur-X, et déclarez la vente en e-reporting (vente internationale).',
+    );
+  }
 
   const invoice = invoiceFromRow(row);
   const logo = await loadLogo(db, invoice.logoHash);

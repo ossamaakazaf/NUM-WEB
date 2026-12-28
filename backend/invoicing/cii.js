@@ -4,6 +4,7 @@
 // il est intégré dans le PDF Factur-X, ou transmis seul (format CII).
 
 const { frenchVatNumber } = require('./siren');
+const { REGIMES } = require('./regimes');
 
 const PROFILE_EN16931 = 'urn:cen.eu:en16931:2017';
 
@@ -38,8 +39,13 @@ const tag = (name, value, attrs = '') =>
     ? ''
     : `<${name}${attrs}>${escape(value)}</${name}>`;
 
-// Catégorie de TVA : S = taux normal/réduit, E = exonéré
-const vatCategory = (vatRate) => (Number(vatRate) > 0 ? 'S' : 'E');
+// Catégorie de TVA (BT-151) : S = taux normal ou réduit, E = exonéré ; à 0 %, celle
+// du régime de la facture (AE autoliquidation, K intracommunautaire, G export,
+// O hors du champ de la TVA)
+const vatCategory = (vatRate, invoice = {}) =>
+  Number(vatRate) > 0
+    ? 'S'
+    : REGIMES[invoice.vatRegime || 'france']?.category || 'E';
 
 function address(a) {
   return (
@@ -53,15 +59,23 @@ function address(a) {
   );
 }
 
-function tradeParty(name, party, { forceVat = false } = {}) {
+function tradeParty(name, party, { forceVat = false, noVat = false } = {}) {
   const country = party.address.country || 'FR';
   let vat = party.vatNumber;
-  if (!vat && forceVat && country === 'FR') vat = frenchVatNumber(party.siren);
+  if (!vat && forceVat && country === 'FR' && party.siren)
+    vat = frenchVatNumber(party.siren);
+  // Hors du champ de la TVA (catégorie O) : aucun n° de TVA (règle BR-O-02)
+  if (noVat) vat = null;
+  // SIREN (schéma ICD 0002), ou numéro d'immatriculation d'une entreprise étrangère
+  const legal = party.siren
+    ? tag('ram:ID', party.siren, ' schemeID="0002"')
+    : tag('ram:ID', party.registrationNumber);
   return (
     `<${name}>` +
     tag('ram:Name', party.name) +
-    // SIREN, schéma ICD 0002
-    `<ram:SpecifiedLegalOrganization>${tag('ram:ID', party.siren, ' schemeID="0002"')}</ram:SpecifiedLegalOrganization>` +
+    (legal
+      ? `<ram:SpecifiedLegalOrganization>${legal}</ram:SpecifiedLegalOrganization>`
+      : '') +
     address(party.address) +
     (party.email
       ? `<ram:URIUniversalCommunication>${tag('ram:URIID', party.email, ' schemeID="EM"')}</ram:URIUniversalCommunication>`
@@ -73,7 +87,7 @@ function tradeParty(name, party, { forceVat = false } = {}) {
   );
 }
 
-function lineItem(line, index) {
+const lineItem = (invoice) => (line, index) => {
   const discount = Number(line.discount || 0);
   return (
     '<ram:IncludedSupplyChainTradeLineItem>' +
@@ -87,7 +101,7 @@ function lineItem(line, index) {
     '<ram:SpecifiedLineTradeSettlement>' +
     '<ram:ApplicableTradeTax>' +
     tag('ram:TypeCode', 'VAT') +
-    tag('ram:CategoryCode', vatCategory(line.vatRate)) +
+    tag('ram:CategoryCode', vatCategory(line.vatRate, invoice)) +
     tag('ram:RateApplicablePercent', rate(line.vatRate)) +
     '</ram:ApplicableTradeTax>' +
     (discount > 0
@@ -103,7 +117,7 @@ function lineItem(line, index) {
     '</ram:SpecifiedLineTradeSettlement>' +
     '</ram:IncludedSupplyChainTradeLineItem>'
   );
-}
+};
 
 // Notes réglementaires (codes sujets UNTDID 4451) exigées par les règles françaises
 function notes(invoice) {
@@ -157,16 +171,20 @@ function vatDueDateCode(invoice) {
 
 function headerTax(invoice, v) {
   const code = vatDueDateCode(invoice);
-  const category = vatCategory(v.rate);
+  const category = vatCategory(v.rate, invoice);
+  const vatex = REGIMES[invoice.vatRegime || 'france']?.vatex;
   return (
     '<ram:ApplicableTradeTax>' +
     tag('ram:CalculatedAmount', amount(v.vatAmount)) +
     tag('ram:TypeCode', 'VAT') +
-    (category === 'E'
+    (category !== 'S'
       ? tag('ram:ExemptionReason', invoice.vatExemptionReason)
       : '') +
     tag('ram:BasisAmount', amount(v.baseHt)) +
     tag('ram:CategoryCode', category) +
+    (category !== 'S' && category !== 'E' && vatex
+      ? tag('ram:ExemptionReasonCode', vatex)
+      : '') +
     (code ? tag('ram:DueDateTypeCode', code) : '') +
     tag('ram:RateApplicablePercent', rate(v.rate)) +
     '</ram:ApplicableTradeTax>'
@@ -184,6 +202,19 @@ function buildCiiXml(invoice) {
     );
   const cur = invoice.currency || 'EUR';
   const hasStandardRate = invoice.vatBreakdown.some((v) => Number(v.rate) > 0);
+  const regime = invoice.vatRegime || 'france';
+  // N° de TVA du vendeur exigé en autoliquidation, livraison intracommunautaire et
+  // export (BR-AE-02, BR-IC-02, BR-G-02) ; interdit hors du champ (BR-O-02)
+  const sellerVat =
+    hasStandardRate ||
+    ['autoliquidation', 'intracom', 'export'].includes(regime);
+  const noVat = regime === 'hors_champ';
+  // Livraison intracommunautaire : pays et date de livraison obligatoires (BR-IC-11, BR-IC-12)
+  const shipTo =
+    invoice.deliveryAddress ||
+    (regime === 'intracom' ? invoice.buyer.address : null);
+  const deliveryDate =
+    invoice.deliveryDate || (regime === 'intracom' ? invoice.issueDate : null);
 
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -204,19 +235,20 @@ function buildCiiXml(invoice) {
     notes(invoice) +
     '</rsm:ExchangedDocument>' +
     '<rsm:SupplyChainTradeTransaction>' +
-    invoice.lines.map(lineItem).join('') +
+    invoice.lines.map(lineItem(invoice)).join('') +
     '<ram:ApplicableHeaderTradeAgreement>' +
     tradeParty('ram:SellerTradeParty', invoice.seller, {
-      forceVat: hasStandardRate,
+      forceVat: sellerVat,
+      noVat,
     }) +
-    tradeParty('ram:BuyerTradeParty', invoice.buyer) +
+    tradeParty('ram:BuyerTradeParty', invoice.buyer, { noVat }) +
     '</ram:ApplicableHeaderTradeAgreement>' +
     '<ram:ApplicableHeaderTradeDelivery>' +
-    (invoice.deliveryAddress
-      ? `<ram:ShipToTradeParty>${tag('ram:Name', invoice.buyer.name)}${address(invoice.deliveryAddress)}</ram:ShipToTradeParty>`
+    (shipTo
+      ? `<ram:ShipToTradeParty>${tag('ram:Name', invoice.buyer.name)}${address(shipTo)}</ram:ShipToTradeParty>`
       : '') +
-    (invoice.deliveryDate
-      ? `<ram:ActualDeliverySupplyChainEvent>${dateTime('ram:OccurrenceDateTime', invoice.deliveryDate)}</ram:ActualDeliverySupplyChainEvent>`
+    (deliveryDate
+      ? `<ram:ActualDeliverySupplyChainEvent>${dateTime('ram:OccurrenceDateTime', deliveryDate)}</ram:ActualDeliverySupplyChainEvent>`
       : '') +
     '</ram:ApplicableHeaderTradeDelivery>' +
     '<ram:ApplicableHeaderTradeSettlement>' +

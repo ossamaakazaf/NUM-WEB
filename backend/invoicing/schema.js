@@ -4,6 +4,8 @@
 
 const { Joi } = require('celebrate');
 const { isValidSiren, isValidSiret, frenchVatNumber } = require('./siren');
+const { REGIMES, VAT_REGIMES } = require('./regimes');
+const { isEU, isCountry, normalizeVat } = require('../accounts/countries');
 
 // Taux de TVA applicables en France métropolitaine
 const VAT_RATES = [20, 10, 5.5, 2.1, 0];
@@ -52,7 +54,11 @@ const address = Joi.object({
   line2: Joi.string().trim().max(200).allow('', null),
   postalCode: Joi.string().trim().min(2).max(20).required(),
   city: Joi.string().trim().min(1).max(100).required(),
-  country: Joi.string().uppercase().length(2).default('FR'),
+  country: Joi.string()
+    .uppercase()
+    .length(2)
+    .default('FR')
+    .custom((v, h) => (isCountry(v) ? v : h.error('country.invalid'))),
 });
 
 const party = Joi.object({
@@ -62,6 +68,23 @@ const party = Joi.object({
   vatNumber: vatNumber.allow(null),
   address: address.required(),
   email: Joi.string().email().allow(null),
+});
+
+// Client : SIREN obligatoire s'il est établi en France ; à l'étranger, numéro
+// d'immatriculation local facultatif et n° de TVA de son pays
+const buyer = party.keys({
+  siren: Joi.when('address.country', {
+    is: Joi.valid('FR').required(),
+    then: siren.required(),
+    otherwise: siren.allow(null, ''),
+  }),
+  registrationNumber: Joi.string().trim().max(40).allow(null, ''),
+  // En France : contrôle de la clé ; ailleurs : format du pays, vérifié plus bas
+  vatNumber: Joi.when('address.country', {
+    is: Joi.valid('FR').required(),
+    then: vatNumber.allow(null, ''),
+    otherwise: Joi.string().trim().max(30).allow(null, ''),
+  }),
 });
 
 const seller = party.keys({
@@ -83,7 +106,11 @@ const line = Joi.object({
 
 const invoiceDraft = Joi.object({
   seller: seller.required(),
-  buyer: party.required(),
+  buyer: buyer.required(),
+  // Régime de TVA (voir regimes.js) : TVA française par défaut
+  vatRegime: Joi.string()
+    .valid(...VAT_REGIMES)
+    .default('france'),
   // Adresse de livraison si différente de celle du client (nouvelle mention 2026)
   deliveryAddress: address.allow(null),
   operationCategory: Joi.string()
@@ -109,6 +136,50 @@ const invoiceDraft = Joi.object({
   }).required(),
   notes: Joi.string().trim().max(2000).allow('', null),
 }).custom((value, helpers) => {
+  const regime = REGIMES[value.vatRegime];
+  const country = value.buyer.address.country || 'FR';
+  const fail = (m) => helpers.message(m);
+  // N° de TVA du client : vérifié selon son pays
+  if (value.buyer.vatNumber) {
+    const n =
+      country === 'FR'
+        ? value.buyer.vatNumber
+        : normalizeVat(country, value.buyer.vatNumber);
+    if (!n)
+      return fail(
+        'Le n° de TVA du client n’a pas le format attendu pour son pays. Vérifiez-le ou laissez le champ vide.',
+      );
+    value.buyer.vatNumber = n;
+  } else value.buyer.vatNumber = null;
+  if (!value.buyer.siren) value.buyer.siren = null;
+  if (value.vatRegime !== 'france') {
+    const euBuyer = isEU(country) && country !== 'FR';
+    const outside = !isEU(country) && country !== 'MC';
+    if (regime.buyer === 'eu' && !euBuyer)
+      return fail(
+        'Ce régime de TVA concerne un client établi dans un autre pays de l’Union européenne que la France.',
+      );
+    if (regime.buyer === 'outside' && !outside)
+      return fail(
+        'Ce régime de TVA concerne un client établi hors de l’Union européenne.',
+      );
+    if (!regime.operations.includes(value.operationCategory))
+      return fail(
+        value.vatRegime === 'autoliquidation' ||
+          value.vatRegime === 'hors_champ'
+          ? 'Ce régime de TVA concerne des prestations de services : changez la catégorie d’opération ou le régime.'
+          : 'Ce régime de TVA concerne des livraisons de biens : changez la catégorie d’opération ou le régime.',
+      );
+    if (regime.buyer === 'eu' && !value.buyer.vatNumber)
+      return fail(
+        'Pour un client d’un autre pays de l’Union européenne, son n° de TVA intracommunautaire est obligatoire sur la facture.',
+      );
+    if (value.lines.some((l) => l.vatRate !== 0))
+      return fail(
+        'Avec ce régime, aucune TVA française n’est facturée : mettez toutes les lignes à 0 %.',
+      );
+    if (!value.vatExemptionReason) value.vatExemptionReason = regime.mention;
+  }
   const hasZeroRate = value.lines.some((l) => l.vatRate === 0);
   if (hasZeroRate && !value.vatExemptionReason) {
     return helpers.message(
@@ -126,4 +197,5 @@ module.exports = {
   siret,
   address,
   vatNumber,
+  VAT_REGIMES,
 };

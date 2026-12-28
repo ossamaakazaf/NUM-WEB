@@ -120,6 +120,50 @@ describe.skipIf(!url)(
       expect(events.body.items.map((e) => e.code)).toEqual([200, 201, 212]);
     });
 
+    it('facture un client belge : autoliquidation, PDF, pas d’envoi à la plateforme', async () => {
+      const be = {
+        ...draft,
+        buyer: {
+          name: 'Gand BV',
+          vatNumber: 'BE0987654321',
+          address: {
+            line1: 'Korenmarkt 1',
+            postalCode: '9000',
+            city: 'Gent',
+            country: 'BE',
+          },
+        },
+        vatRegime: 'autoliquidation',
+        issueDate: '2026-11-05',
+        lines: draft.lines.map((l) => ({ ...l, vatRate: 0 })),
+        vatExemptionReason: undefined,
+      };
+      const d = await api('post', '/invoices').send(be);
+      expect(d.status).toBe(201);
+      expect(d.body.invoice.totalVat).toBe(0);
+      const id = d.body.invoice.id;
+      expect((await api('post', `/invoices/${id}/issue`)).status).toBe(200);
+      const xml = await api('get', `/invoices/${id}/cii.xml`);
+      expect(xml.text).toContain('<ram:CategoryCode>AE</ram:CategoryCode>');
+      expect((await api('get', `/invoices/${id}/facturx.pdf`)).status).toBe(
+        200,
+      );
+      const sent = await api('post', `/invoices/${id}/send`);
+      expect(sent.status).toBe(409);
+      expect(sent.body.error).toMatch(/e-reporting/);
+      // Déclarée automatiquement en e-reporting comme opération internationale
+      const entries = await api('get', '/ereporting/entries');
+      expect(entries.body.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'international_sale',
+            country: 'BE',
+            amount_ht: expect.stringMatching(/^\d/),
+          }),
+        ]),
+      );
+    });
+
     it('enregistre le logo, l’affiche sur l’aperçu et le fige à l’émission', async () => {
       // Mise à jour du schéma au démarrage : rejouable sans effet
       const { applySchemaUpdates } = require('../schema-updates');

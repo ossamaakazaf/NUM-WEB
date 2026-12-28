@@ -47,6 +47,8 @@ const STATEMENTS = [
   `alter table organizations alter column siren drop not null`,
   `alter table organizations add column if not exists vat_valid boolean`,
   `alter table organizations add column if not exists vat_checked_at timestamptz`,
+  // Factures à des clients établis hors de France (sans SIREN)
+  `alter table invoices alter column buyer_siren drop not null`,
   `create unique index if not exists organizations_registration_idx
      on organizations (country, registration_number) where registration_number is not null`,
 ];
