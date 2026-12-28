@@ -1,11 +1,13 @@
 "use client";
 
-// Titre animé de l'accueil : « NUMEWEB » s'affiche en grand, puis le N et le W
-// glissent l'un vers l'autre jusqu'au centre en effaçant les lettres sur leur
-// passage, et se fondent dans le logo. Un clic rejoue l'animation ; les visiteurs
-// qui demandent moins d'animations voient directement le logo.
+// Titre animé de l'accueil, en 3D : « NUMEWEB » s'affiche en grand, puis le N et
+// le W glissent l'un vers l'autre jusqu'au centre en chassant les autres lettres
+// dans la profondeur, et se retournent en logo. Le logo flotte ensuite, et deux
+// électrons tournent autour de lui. Un clic rejoue l'animation ; les
+// visiteurs qui demandent moins d'animations voient directement le logo.
 
 import { useEffect, useRef, useState } from "react";
+import { OrbitesArriere, OrbitesAvant, useOrbites } from "./Orbites";
 
 const LETTRES = ["N", "U", "M", "E", "W", "E", "B"];
 const I_N = 0;
@@ -16,17 +18,19 @@ const DEPART = 1000; // début du glissement du N et du W
 const GLISSE = 950;
 const FUSION = DEPART + GLISSE; // le N et le W deviennent le logo
 const GLISSEMENT = "cubic-bezier(.65,0,.35,1)";
+const OMBRE = "drop-shadow(0 10px 14px rgba(37, 99, 235, .22))";
 
 export default function LogoAnime() {
   const scene = useRef(null);
   const [tour, setTour] = useState(0);
+  const electrons = useRef({});
+  useOrbites(electrons);
 
   useEffect(() => {
     const el = scene.current;
     if (!el) return undefined;
     const lettres = [...el.querySelectorAll(".nw-ma-lettre")];
-    const logo = el.querySelector(".nw-ma-logo");
-    const nom = el.querySelector(".nw-ma-nom");
+    const logo = el.querySelector(".nw-ma-logo3d");
     const eclat = el.querySelector(".nw-ma-eclat");
     const animations = [];
     // Seule l'apparition remplit « avant » : les étapes suivantes ne s'appliquent qu'une fois commencées
@@ -37,7 +41,6 @@ export default function LogoAnime() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       lettres.forEach((l) => anime(l, [{ opacity: 0 }], { duration: 0 }));
       anime(logo, [{ opacity: 1, transform: "none" }], { duration: 0 });
-      anime(nom, [{ opacity: 1, transform: "none" }], { duration: 0 });
       return () => animations.forEach((a) => a.cancel());
     }
 
@@ -57,24 +60,33 @@ export default function LogoAnime() {
         anime(
           l,
           [
-            { opacity: 0, transform: "translateY(35%)", filter: "blur(6px)" },
-            { opacity: 1, transform: "none", filter: "blur(0)" },
+            { opacity: 0, transform: "translateY(30%) translateZ(-120px) rotateX(-85deg)", filter: `blur(6px) ${OMBRE}` },
+            { opacity: 1, transform: "none", filter: `blur(0px) ${OMBRE}` },
           ],
-          { duration: 520, delay: i * APPARITION, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" }
+          { duration: 700, delay: i * APPARITION, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" }
         )
       );
 
       // 2. Le N et le W glissent jusqu'au centre
-      anime(lettres[I_N], [{ transform: "none" }, { transform: `translateX(${dxN}px)` }], {
-        duration: GLISSE,
-        delay: DEPART,
-        easing: GLISSEMENT,
-      });
-      anime(lettres[I_W], [{ transform: "none" }, { transform: `translateX(${dxW}px)` }], {
-        duration: GLISSE,
-        delay: DEPART,
-        easing: GLISSEMENT,
-      });
+      // (ils pivotent en profondeur pendant le trajet)
+      anime(
+        lettres[I_N],
+        [
+          { transform: "none" },
+          { transform: `translateX(${dxN * 0.5}px) translateZ(90px) rotateY(-28deg)`, offset: 0.5 },
+          { transform: `translateX(${dxN}px)` },
+        ],
+        { duration: GLISSE, delay: DEPART, easing: GLISSEMENT }
+      );
+      anime(
+        lettres[I_W],
+        [
+          { transform: "none" },
+          { transform: `translateX(${dxW * 0.5}px) translateZ(90px) rotateY(28deg)`, offset: 0.5 },
+          { transform: `translateX(${dxW}px)` },
+        ],
+        { duration: GLISSE, delay: DEPART, easing: GLISSEMENT }
+      );
 
       // 3. Les autres lettres s'effacent quand le N ou le W les atteint
       lettres.forEach((l, i) => {
@@ -85,10 +97,14 @@ export default function LogoAnime() {
         anime(
           l,
           [
-            { opacity: 1, transform: "none", filter: "blur(0)" },
-            { opacity: 0, transform: `scale(.55) translateY(${i < I_W ? "-" : ""}18%)`, filter: "blur(8px)" },
+            { opacity: 1, transform: "none", filter: `blur(0px) ${OMBRE}` },
+            {
+              opacity: 0,
+              transform: `translateZ(-260px) rotateY(${i < I_W ? 75 : -75}deg) rotateX(25deg)`,
+              filter: `blur(6px) ${OMBRE}`,
+            },
           ],
-          { duration: 260, delay: DEPART + fraction * GLISSE * 0.7, easing: "ease-in" }
+          { duration: 380, delay: DEPART + fraction * GLISSE * 0.7, easing: "ease-in" }
         );
       });
 
@@ -98,9 +114,9 @@ export default function LogoAnime() {
           l,
           [
             { opacity: 1, transform: `translateX(${k ? dxW : dxN}px)` },
-            { opacity: 0, transform: `translateX(${k ? dxW : dxN}px) scale(.8)` },
+            { opacity: 0, transform: `translateX(${k ? dxW : dxN}px) rotateY(90deg) scale(.9)` },
           ],
-          { duration: 320, delay: FUSION, easing: "ease-in" }
+          { duration: 360, delay: FUSION, easing: "ease-in" }
         )
       );
       anime(eclat, [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, offset: 0.35 }, { opacity: 0, transform: "scale(1.5)" }], {
@@ -108,16 +124,15 @@ export default function LogoAnime() {
         delay: FUSION - 80,
         easing: "ease-out",
       });
-      anime(logo, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], {
-        duration: 600,
-        delay: FUSION + 60,
-        easing: "cubic-bezier(.34,1.56,.64,1)",
-      });
-      anime(nom, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], {
-        duration: 550,
-        delay: FUSION + 450,
-        easing: "ease-out",
-      });
+      anime(
+        logo,
+        [
+          { opacity: 0, transform: "rotateY(-90deg) scale(.7)" },
+          { opacity: 1, transform: "rotateY(12deg) scale(1.04)", offset: 0.7 },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 800, delay: FUSION + 200, easing: "cubic-bezier(.2,.8,.2,1)" }
+      );
     });
 
     return () => {
@@ -136,9 +151,15 @@ export default function LogoAnime() {
         ))}
       </div>
       <span className="nw-ma-eclat" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="nw-ma-logo" src="/logo-w.png" alt="" width="789" height="384" />
-      <span className="nw-ma-nom">NUMEWEB</span>
+      <div className="nw-ma-logo3d">
+        <div className="nw-ma-flotte">
+          <OrbitesArriere refs={electrons} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="nw-ma-logo" src="/logo-w.png" alt="" width="789" height="384" />
+          <OrbitesAvant refs={electrons} />
+        </div>
+        <span className="nw-ma-ombre" />
+      </div>
     </div>
   );
 }
