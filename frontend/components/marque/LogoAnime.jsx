@@ -1,25 +1,69 @@
 'use client';
 
-// Titre animé de l'accueil, en 3D : « NUMEWEB » s'affiche en grand, puis le N et
-// le W glissent l'un vers l'autre jusqu'au centre en chassant les autres lettres
-// dans la profondeur, et fondent l'un dans l'autre jusqu'à devenir le logo
-// (effet de matière liquide : flou + seuil de transparence pendant la fusion). Le logo flotte ensuite, et deux
-// électrons font le tour de son contour. Un clic rejoue l'animation ; les
+// Titre animé de l'accueil. « NUMEWEB » s'affiche en grand, puis le N et le W
+// glissent l'un vers l'autre et se déforment progressivement jusqu'à épouser
+// exactement les deux moitiés du logo, pendant que les autres lettres se fondent
+// vers le centre. Le relief du logo apparaît alors sur cette forme, qui flotte
+// ensuite doucement en 3D ; deux électrons font le tour de son contour.
+// Toute la séquence suit une seule horloge, image par image : aucune étape ne
+// s'arrête avant que la suivante commence. Un clic rejoue l'animation ; les
 // visiteurs qui demandent moins d'animations voient directement le logo.
 
 import { useEffect, useRef, useState } from 'react';
 import Electrons from './Electrons';
+import F from './fusion-donnees';
 
-const LETTRES = ['N', 'U', 'M', 'E', 'W', 'E', 'B'];
-const I_N = 0;
-const I_W = 4;
+const [VX, VY, VW, VH] = F.vue;
+const [LX, LY, LW, LH] = F.logo;
+const pct = (v, base) => `${(v * 100) / base}%`;
 
-const APPARITION = 70; // décalage entre les lettres
-const DEPART = 1000; // début du glissement du N et du W
-const GLISSE = 950;
-const FUSION = DEPART + GLISSE; // le N et le W deviennent le logo
-const GLISSEMENT = 'cubic-bezier(.65,0,.35,1)';
-const OMBRE = 'drop-shadow(0 10px 14px rgba(37, 99, 235, .22))';
+const borne = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
+const sortie = (u) => 1 - (1 - u) ** 3;
+const douce = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
+const lisse = (u) => u * u * (3 - 2 * u);
+const phase = (t, debut, duree) => borne((t - debut) / duree);
+
+// Moments clés, en millisecondes
+const FIN_APPARITION = 1200;
+const RASSEMBLE = [1000, 1500]; // le N et le W se rapprochent
+const FOND = [1500, 1300]; // ils prennent la forme du logo
+const RELIEF = [2550, 550]; // le relief du logo apparaît
+const FLOTTE = 2900; // le logo commence à flotter
+const FIN = 3500; // après : seuls le flottement et les électrons bougent
+
+const centre = (pts) => {
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < pts.length; i += 2) {
+    x += pts[i];
+    y += pts[i + 1];
+  }
+  return [(2 * x) / pts.length, (2 * y) / pts.length];
+};
+const FORMES = [
+  {
+    src: F.n,
+    cible: F.nCible,
+    c: centre(F.n),
+    dx: centre(F.nCible)[0] - centre(F.n)[0],
+  },
+  {
+    src: F.w,
+    cible: F.wCible,
+    c: centre(F.w),
+    dx: centre(F.wCible)[0] - centre(F.w)[0],
+  },
+];
+// Moment du rassemblement (0 → 1) où le N ou le W atteint chaque lettre : elle
+// commence à se fondre juste avant ; celles de droite suivent le W vers le centre
+const BORD_N = Math.max(...F.n.filter((_, i) => i % 2 === 0));
+const BORD_W = Math.min(...F.w.filter((_, i) => i % 2 === 0));
+const ATTEINT = F.autres.map((l) => {
+  const parN = (l.cx - 22 - BORD_N) / FORMES[0].dx; // le N arrive par la gauche
+  const parW = (l.cx + 22 - BORD_W) / FORMES[1].dx; // le W arrive par la droite
+  if (l.cx > F.wCentre) return 0.25;
+  return Math.min(parN, l.cx < BORD_W ? parW : Infinity);
+});
 
 export default function LogoAnime() {
   const scene = useRef(null);
@@ -28,181 +72,86 @@ export default function LogoAnime() {
   useEffect(() => {
     const el = scene.current;
     if (!el) return undefined;
-    const lettres = [...el.querySelectorAll('.nw-ma-lettre')];
-    const logo = el.querySelector('.nw-ma-logo3d');
-    const fonte = el.querySelector('.nw-ma-fonte');
-    const flou = el.querySelector('.nw-fonte-flou');
-    const animations = [];
-    // Seule l'apparition remplit « avant » : les étapes suivantes ne s'appliquent qu'une fois commencées
-    const anime = (cible, images, options) => {
-      if (cible?.animate)
-        animations.push(
-          cible.animate(images, { fill: 'forwards', ...options }),
-        );
-    };
+    const vue = el.querySelector('.nw-ma-scene');
+    const autres = [...el.querySelectorAll('.nw-ma-autre')];
+    const formes = [...el.querySelectorAll('.nw-ma-forme')];
+    const relief = el.querySelector('.nw-ma-relief');
+    const electrons = el.querySelector('.nw-ma-electrons');
+    const ombre = el.querySelector('.nw-ma-ombre');
+    const reduit = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const t0 = performance.now();
+    let fini = false;
+    let raf;
 
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      lettres.forEach((l) => anime(l, [{ opacity: 0 }], { duration: 0 }));
-      anime(logo, [{ opacity: 1, transform: 'none' }], { duration: 0 });
-      return () => animations.forEach((a) => a.cancel());
-    }
+    const image = (now) => {
+      const t = reduit ? 10000 : now - t0; // moins d'animations : état final
+      const g = douce(phase(t, ...RASSEMBLE));
 
-    let annule = false;
-    let rafFonte;
-    (document.fonts?.ready || Promise.resolve()).then(() => {
-      if (annule) return;
-      const cadre = el.getBoundingClientRect();
-      const boites = lettres.map((l) => l.getBoundingClientRect());
-      const centre = cadre.left + cadre.width / 2;
-      const recouvrement = boites[I_N].height * 0.08;
-      // Le N vient se coller au W, juste à gauche du centre ; le W juste à droite
-      const dxN = centre + recouvrement - boites[I_N].right;
-      const dxW = centre - recouvrement - boites[I_W].left;
-
-      // 1. Le mot apparaît
-      lettres.forEach((l, i) =>
-        anime(
-          l,
-          [
-            {
-              opacity: 0,
-              transform: 'translateY(30%) translateZ(-120px) rotateX(-85deg)',
-              filter: `blur(6px) ${OMBRE}`,
-            },
-            { opacity: 1, transform: 'none', filter: `blur(0px) ${OMBRE}` },
-          ],
-          {
-            duration: 700,
-            delay: i * APPARITION,
-            easing: 'cubic-bezier(.2,.8,.2,1)',
-            fill: 'both',
-          },
-        ),
-      );
-
-      // 2. Le N et le W glissent jusqu'au centre
-      // (ils pivotent en profondeur pendant le trajet)
-      anime(
-        lettres[I_N],
-        [
-          { transform: 'none' },
-          {
-            transform: `translateX(${dxN * 0.5}px) translateZ(90px) rotateY(-28deg)`,
-            offset: 0.5,
-          },
-          { transform: `translateX(${dxN}px)` },
-        ],
-        { duration: GLISSE, delay: DEPART, easing: GLISSEMENT },
-      );
-      anime(
-        lettres[I_W],
-        [
-          { transform: 'none' },
-          {
-            transform: `translateX(${dxW * 0.5}px) translateZ(90px) rotateY(28deg)`,
-            offset: 0.5,
-          },
-          { transform: `translateX(${dxW}px)` },
-        ],
-        { duration: GLISSE, delay: DEPART, easing: GLISSEMENT },
-      );
-
-      // 3. Les autres lettres s'effacent quand le N ou le W les atteint
-      lettres.forEach((l, i) => {
-        if (i === I_N || i === I_W) return;
-        const b = boites[i];
-        const parcours =
-          i < I_W
-            ? (b.left + b.width * 0.3 - boites[I_N].right) / dxN
-            : (boites[I_W].right - b.left) / -dxW;
-        const fraction = Math.min(0.75, Math.max(0, parcours || 0));
-        anime(
-          l,
-          [
-            { opacity: 1, transform: 'none', filter: `blur(0px) ${OMBRE}` },
-            {
-              opacity: 0,
-              transform: `translateZ(-260px) rotateY(${i < I_W ? 75 : -75}deg) rotateX(25deg)`,
-              filter: `blur(6px) ${OMBRE}`,
-            },
-          ],
-          {
-            duration: 380,
-            delay: DEPART + fraction * GLISSE * 0.7,
-            easing: 'ease-in',
-          },
-        );
-      });
-
-      // 4. Le N et le W fondent l'un dans l'autre et deviennent le logo.
-      //    Ils convergent vers le centre en se fondant pendant que le logo se forme ;
-      //    un filtre « matière liquide » soude les formes pendant toute la fusion.
-      const versCentre = (i, dx) =>
-        centre - (boites[i].left + dx + boites[i].width / 2);
-      [
-        [I_N, dxN],
-        [I_W, dxW],
-      ].forEach(([i, dx]) => {
-        const v = versCentre(i, dx);
-        anime(
-          lettres[i],
-          [
-            { opacity: 1, transform: `translateX(${dx}px)` },
-            {
-              opacity: 1,
-              transform: `translateX(${dx + v * 0.55}px) scale(.94)`,
-              offset: 0.45,
-            },
-            { opacity: 0, transform: `translateX(${dx + v}px) scale(.82)` },
-          ],
-          {
-            duration: 850,
-            delay: FUSION - 60,
-            easing: 'cubic-bezier(.45,0,.25,1)',
-          },
-        );
-      });
-      anime(
-        logo,
-        [
-          { opacity: 0, transform: 'scale(.8)' },
-          { opacity: 1, transform: 'scale(1.03)', offset: 0.7 },
-          { opacity: 1, transform: 'none' },
-        ],
-        {
-          duration: 950,
-          delay: FUSION + 40,
-          easing: 'cubic-bezier(.3,.7,.3,1)',
-        },
-      );
-      const pic = boites[I_N].height * 0.085;
-      const debut = performance.now() + FUSION - 160; // même origine que les délais des animations
-      const duree = 1150;
-      const fondre = (now) => {
-        const u = (now - debut) / duree;
-        if (u >= 1) {
-          fonte.style.filter = '';
-          flou.setAttribute('stdDeviation', '0');
-          return;
-        }
-        if (u > 0) {
-          fonte.style.filter = 'url(#nw-fonte)';
-          flou.setAttribute(
-            'stdDeviation',
-            (pic * Math.pow(Math.sin(Math.PI * u), 0.8)).toFixed(2),
+      if (!fini) {
+        // Les autres lettres apparaissent puis se fondent vers le centre
+        autres.forEach((p, k) => {
+          const l = F.autres[k];
+          const i = k < 3 ? k + 1 : k + 2; // rang dans NUMEWEB
+          const a = sortie(phase(t, 70 * i, 700));
+          const u = douce(borne((g - Math.max(0.03, ATTEINT[k] - 0.3)) / 0.3));
+          const dx = (F.centre - l.cx) * 0.3 * u;
+          const dy = 26 * (1 - a) - 6 * u;
+          const s = (0.92 + 0.08 * a) * (1 - 0.55 * u);
+          p.setAttribute(
+            'transform',
+            `translate(${l.cx + dx} ${l.cy + dy}) scale(${s}) translate(${-l.cx} ${-l.cy})`,
           );
-        }
-        rafFonte = requestAnimationFrame(fondre);
-      };
-      if (fonte && flou) rafFonte = requestAnimationFrame(fondre);
-    });
+          p.setAttribute('opacity', (a * (1 - u) ** 1.8).toFixed(3));
+        });
+        // Le N et le W glissent et se déforment en moitiés du logo
+        const m = douce(phase(t, ...FOND));
+        formes.forEach((p, k) => {
+          const f = FORMES[k];
+          const i = k ? 4 : 0;
+          const a = sortie(phase(t, 70 * i, 700));
+          const bombe = (0.92 + 0.08 * a) * (1 + 0.07 * Math.sin(Math.PI * g));
+          const dy = 26 * (1 - a);
+          let d = '';
+          for (let j = 0; j < f.src.length; j += 2) {
+            const sx = f.c[0] + (f.src[j] - f.c[0]) * bombe + f.dx * g;
+            const sy = f.c[1] + (f.src[j + 1] - f.c[1]) * bombe + dy;
+            const x = sx + (f.cible[j] - sx) * m;
+            const y = sy + (f.cible[j + 1] - sy) * m;
+            d += `${j ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
+          }
+          p.setAttribute('d', d + 'Z');
+          p.setAttribute(
+            'opacity',
+            (a * (1 - lisse(phase(t, 3050, 350)))).toFixed(3),
+          );
+        });
+        relief.setAttribute('opacity', lisse(phase(t, ...RELIEF)).toFixed(3));
+        if (t > FIN) fini = true;
+      }
 
-    return () => {
-      annule = true;
-      cancelAnimationFrame(rafFonte);
-      if (fonte) fonte.style.filter = '';
-      animations.forEach((a) => a.cancel());
+      // Mouvement d'ensemble en 3D : bascule à l'arrivée, léger pivot pendant la
+      // fusion, puis flottement qui démarre en douceur
+      const f = reduit ? 0 : lisse(phase(t, FLOTTE, 1600));
+      const w = ((t - FLOTTE) / 6500) * 2 * Math.PI;
+      const rx =
+        22 * (1 - sortie(phase(t, 0, FIN_APPARITION))) + 3 * Math.cos(w) * f;
+      const ry = 9 * Math.sin(Math.PI * g) * (1 - f) + 13 * Math.sin(w) * f;
+      const haut = (0.5 - 0.5 * Math.cos(w)) * f;
+      vue.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(${(-5 * haut).toFixed(2)}%)`;
+      const e = lisse(phase(t, 3000, 700));
+      electrons.style.opacity = e.toFixed(3);
+      ombre.style.opacity = (
+        lisse(phase(t, 2600, 700)) *
+        (1 - 0.4 * haut)
+      ).toFixed(3);
+      ombre.style.transform = `scale(${(1 - 0.18 * haut).toFixed(3)})`;
+
+      if (!reduit) raf = requestAnimationFrame(image);
     };
+    raf = requestAnimationFrame(image);
+    return () => cancelAnimationFrame(raf);
   }, [tour]);
 
   return (
@@ -214,47 +163,83 @@ export default function LogoAnime() {
       translate="no"
       aria-hidden="true"
     >
-      <svg className="nw-fonte-defs" width="0" height="0" aria-hidden="true">
-        <filter id="nw-fonte" x="-20%" y="-30%" width="140%" height="160%">
-          <feGaussianBlur
-            className="nw-fonte-flou"
-            in="SourceGraphic"
-            stdDeviation="0"
-            result="flou"
-          />
-          <feColorMatrix
-            in="flou"
-            type="matrix"
-            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
-            result="liquide"
-          />
-          <feComposite in="SourceGraphic" in2="liquide" operator="atop" />
-        </filter>
-      </svg>
-      <div className="nw-ma-fonte">
-        <div className="nw-ma-mot">
-          {LETTRES.map((l, i) => (
-            <span
-              key={i}
-              className={`nw-ma-lettre${i === I_N || i === I_W ? ' nw-ma-nw' : ''}`}
+      <span
+        className="nw-ma-ombre"
+        style={{
+          left: pct(F.centre - 62 - VX, VW),
+          width: pct(124, VW),
+          top: pct(LY + LH + 2 - VY, VH),
+        }}
+      />
+      <div className="nw-ma-scene">
+        <svg className="nw-ma-svg" viewBox={F.vue.join(' ')} aria-hidden="true">
+          <defs>
+            <linearGradient
+              id="nw-ma-bleu"
+              x1="0"
+              y1="-80"
+              x2="0"
+              y2="8"
+              gradientUnits="userSpaceOnUse"
             >
-              {l}
-            </span>
-          ))}
-        </div>
-        <div className="nw-ma-logo3d">
-          <div className="nw-ma-flotte">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className="nw-ma-logo"
-              src="/logo-w.png"
-              alt=""
-              width="789"
-              height="384"
+              <stop offset="0" stopColor="#38bdf8" />
+              <stop offset=".55" stopColor="#2563eb" />
+              <stop offset="1" stopColor="#1d4ed8" />
+            </linearGradient>
+            <filter
+              id="nw-ma-portee"
+              x="-20%"
+              y="-20%"
+              width="140%"
+              height="160%"
+            >
+              <feDropShadow
+                dx="0"
+                dy="4"
+                stdDeviation="5"
+                floodColor="#1d4ed8"
+                floodOpacity=".28"
+              />
+            </filter>
+          </defs>
+          {F.autres.map((l, k) => (
+            <path
+              key={k}
+              className="nw-ma-autre"
+              d={l.d}
+              fill="url(#nw-ma-bleu)"
+              opacity="0"
             />
-            <Electrons />
-          </div>
-          <span className="nw-ma-ombre" />
+          ))}
+          {FORMES.map((_, k) => (
+            <path
+              key={k}
+              className="nw-ma-forme"
+              fill="url(#nw-ma-bleu)"
+              opacity="0"
+            />
+          ))}
+          <image
+            className="nw-ma-relief"
+            href="/logo-w.png"
+            x={LX}
+            y={LY}
+            width={LW}
+            height={LH}
+            opacity="0"
+            filter="url(#nw-ma-portee)"
+          />
+        </svg>
+        <div
+          className="nw-ma-electrons"
+          style={{
+            left: pct(LX - VX, VW),
+            top: pct(LY - VY, VH),
+            width: pct(LW, VW),
+            height: pct(LH, VH),
+          }}
+        >
+          <Electrons />
         </div>
       </div>
     </div>
