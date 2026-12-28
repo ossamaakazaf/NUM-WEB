@@ -187,6 +187,10 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
   color: var(--nw-text);
 }
 .nw-logo img { width: 46px; height: auto; object-fit: contain; }
+.nw-logo span {
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 .nw-nav {
   display: flex;
   align-items: center;
@@ -2452,33 +2456,61 @@ html[dir="rtl"] body { text-align: right; }
 .nw-logo-nw { display: block; flex-shrink: 0; height: auto; }
 .nw-hero-marque { margin: 0; }
 .nw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Titre animé de l'accueil : NUMEWEB, puis le N et le W qui forment le logo */
+/* Titre animé de l'accueil (3D) : NUMEWEB, puis le N et le W qui forment le logo */
 .nw-ma {
   --taille: clamp(56px, 14vw, 150px);
-  position: relative; height: calc(var(--taille) * 1.55); margin: 0 auto 8px; cursor: pointer;
+  position: relative; height: calc(var(--taille) * 1.25); margin: calc(var(--taille) * 0.3) auto calc(var(--taille) * 0.2); cursor: pointer;
   display: flex; justify-content: center; user-select: none; -webkit-user-select: none;
+  perspective: 900px; perspective-origin: 50% 40%;
 }
 .nw-ma-mot {
-  position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center;
+  position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center; transform-style: preserve-3d;
   font-size: var(--taille); line-height: 1; font-weight: 900; letter-spacing: -0.02em;
 }
 .nw-ma-lettre {
-  display: inline-block; will-change: transform, opacity; opacity: 0;
+  display: inline-block; will-change: transform, opacity; opacity: 0; transform-origin: 50% 60%;
   background: linear-gradient(180deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 10px 14px rgba(37, 99, 235, .22));
 }
 .nw-ma-nw { position: relative; z-index: 2; }
-.nw-ma-logo {
-  position: absolute; top: calc(var(--taille) * -0.02); left: 50%; margin-left: calc(var(--taille) * -1.08);
-  width: calc(var(--taille) * 2.16); height: auto; opacity: 0; pointer-events: none;
-}
 .nw-ma-eclat {
   position: absolute; top: calc(var(--taille) * -0.4); left: 50%; margin-left: calc(var(--taille) * -0.9);
   width: calc(var(--taille) * 1.8); height: calc(var(--taille) * 1.8); border-radius: 50%; opacity: 0; pointer-events: none;
   background: radial-gradient(circle, rgba(56,189,248,.45), rgba(37,99,235,.15) 45%, transparent 70%);
 }
-.nw-ma-nom {
-  position: absolute; bottom: 0; left: 0; right: 0; text-align: center; opacity: 0;
-  font-size: calc(var(--taille) * 0.24); font-weight: 800; letter-spacing: .32em; padding-left: .32em; color: #0f172a;
+.nw-ma-logo3d {
+  position: absolute; top: calc(var(--taille) * -0.02); left: 50%; margin-left: calc(var(--taille) * -1.08);
+  width: calc(var(--taille) * 2.16); aspect-ratio: 789 / 384; opacity: 0; pointer-events: none;
+  transform-style: preserve-3d;
 }
+/* Le logo flotte et pivote doucement, en continu */
+.nw-ma-flotte {
+  position: absolute; inset: 0;
+  animation: nw-flotte 6s ease-in-out 3.2s infinite;
+}
+.nw-ma-logo { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 18px rgba(29, 78, 216, .28)); }
+.nw-ma-ombre {
+  position: absolute; left: 22%; right: 22%; bottom: -14%; height: 10%; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(15, 23, 42, .22), transparent 70%);
+  animation: nw-ombre 6s ease-in-out 3.2s infinite;
+}
+@keyframes nw-flotte {
+  0%, 100% { transform: translateY(0) rotateY(-14deg) rotateX(4deg); }
+  50% { transform: translateY(-6%) rotateY(14deg) rotateX(-3deg); }
+}
+@keyframes nw-ombre { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .6; } }
+
+/* Électrons : deux calques d'orbites, derrière et devant le logo (voir Orbites.jsx) */
+.nw-orb {
+  position: absolute; left: -40%; top: -60%; width: 180%; height: 220%; overflow: visible; pointer-events: none;
+  opacity: 0; animation: nw-allume .7s ease 2.9s forwards;
+}
+.nw-ma-logo { position: relative; }
+@keyframes nw-allume { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .nw-ma-flotte, .nw-ma-ombre { animation: none; }
+  .nw-orb { animation: none; opacity: 1; }
+}
+@keyframes nw-allume { to { opacity: 1; } }
 
