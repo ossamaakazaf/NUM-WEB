@@ -3,11 +3,11 @@
 // Titre animé de l'accueil, en 3D : « NUMEWEB » s'affiche en grand, puis le N et
 // le W glissent l'un vers l'autre jusqu'au centre en chassant les autres lettres
 // dans la profondeur, et se retournent en logo. Le logo flotte ensuite, et deux
-// électrons tournent autour de lui. Un clic rejoue l'animation ; les
+// électrons font le tour de son contour. Un clic rejoue l'animation ; les
 // visiteurs qui demandent moins d'animations voient directement le logo.
 
 import { useEffect, useRef, useState } from "react";
-import { OrbitesArriere, OrbitesAvant, useOrbites } from "./Orbites";
+import Electrons from "./Electrons";
 
 const LETTRES = ["N", "U", "M", "E", "W", "E", "B"];
 const I_N = 0;
@@ -23,8 +23,6 @@ const OMBRE = "drop-shadow(0 10px 14px rgba(37, 99, 235, .22))";
 export default function LogoAnime() {
   const scene = useRef(null);
   const [tour, setTour] = useState(0);
-  const electrons = useRef({});
-  useOrbites(electrons);
 
   useEffect(() => {
     const el = scene.current;
@@ -153,10 +151,9 @@ export default function LogoAnime() {
       <span className="nw-ma-eclat" />
       <div className="nw-ma-logo3d">
         <div className="nw-ma-flotte">
-          <OrbitesArriere refs={electrons} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="nw-ma-logo" src="/logo-w.png" alt="" width="789" height="384" />
-          <OrbitesAvant refs={electrons} />
+          <Electrons />
         </div>
         <span className="nw-ma-ombre" />
       </div>

@@ -2459,7 +2459,7 @@ html[dir="rtl"] body { text-align: right; }
 /* Titre animé de l'accueil (3D) : NUMEWEB, puis le N et le W qui forment le logo */
 .nw-ma {
   --taille: clamp(56px, 14vw, 150px);
-  position: relative; height: calc(var(--taille) * 1.25); margin: calc(var(--taille) * 0.3) auto calc(var(--taille) * 0.2); cursor: pointer;
+  position: relative; height: calc(var(--taille) * 1.25); margin: calc(var(--taille) * 0.12) auto calc(var(--taille) * 0.12); cursor: pointer;
   display: flex; justify-content: center; user-select: none; -webkit-user-select: none;
   perspective: 900px; perspective-origin: 50% 40%;
 }
@@ -2501,16 +2501,16 @@ html[dir="rtl"] body { text-align: right; }
 }
 @keyframes nw-ombre { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .6; } }
 
-/* Électrons : deux calques d'orbites, derrière et devant le logo (voir Orbites.jsx) */
-.nw-orb {
-  position: absolute; left: -40%; top: -60%; width: 180%; height: 220%; overflow: visible; pointer-events: none;
+/* Électrons : ils suivent le contour du logo (voir Electrons.jsx) */
+.nw-electrons {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
   opacity: 0; animation: nw-allume .7s ease 2.9s forwards;
 }
 .nw-ma-logo { position: relative; }
 @keyframes nw-allume { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .nw-ma-flotte, .nw-ma-ombre { animation: none; }
-  .nw-orb { animation: none; opacity: 1; }
+  .nw-electrons { animation: none; opacity: 1; }
 }
 @keyframes nw-allume { to { opacity: 1; } }
 
