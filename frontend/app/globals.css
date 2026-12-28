@@ -2456,58 +2456,18 @@ html[dir="rtl"] body { text-align: right; }
 .nw-logo-nw { display: block; flex-shrink: 0; height: auto; }
 .nw-hero-marque { margin: 0; }
 .nw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Titre animé de l'accueil (3D) : NUMEWEB, puis le N et le W qui forment le logo */
+/* Titre animé de l'accueil (voir LogoAnime.jsx) : une seule scène SVG, animée image par image */
 .nw-ma {
   --taille: clamp(56px, 14vw, 150px);
-  position: relative; height: calc(var(--taille) * 1.25); margin: calc(var(--taille) * 0.12) auto calc(var(--taille) * 0.12); cursor: pointer;
-  display: flex; justify-content: center; user-select: none; -webkit-user-select: none;
+  position: relative; width: min(100%, calc(var(--taille) * 5.48)); aspect-ratio: 548 / 140;
+  margin: calc(var(--taille) * 0.08) auto calc(var(--taille) * 0.1); cursor: pointer;
+  user-select: none; -webkit-user-select: none;
 }
-/* Couche qui reçoit le filtre « matière liquide » pendant la fusion du N et du W */
-.nw-ma-fonte { position: absolute; inset: 0; perspective: 900px; perspective-origin: 50% 40%; }
-.nw-fonte-defs { position: absolute; width: 0; height: 0; }
-.nw-ma-mot {
-  position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center; transform-style: preserve-3d;
-  font-size: var(--taille); line-height: 1; font-weight: 900; letter-spacing: -0.02em;
-}
-.nw-ma-lettre {
-  display: inline-block; will-change: transform, opacity; opacity: 0; transform-origin: 50% 60%;
-  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 10px 14px rgba(37, 99, 235, .22));
-}
-.nw-ma-nw { position: relative; z-index: 2; }
-.nw-ma-logo3d {
-  position: absolute; top: calc(var(--taille) * -0.02); left: 50%; margin-left: calc(var(--taille) * -1.08);
-  width: calc(var(--taille) * 2.16); aspect-ratio: 789 / 384; opacity: 0; pointer-events: none;
-  transform-style: preserve-3d;
-}
-/* Le logo flotte et pivote doucement, en continu */
-.nw-ma-flotte {
-  position: absolute; inset: 0;
-  animation: nw-flotte 6s ease-in-out 3.2s infinite;
-}
-.nw-ma-logo { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 18px rgba(29, 78, 216, .28)); }
+.nw-ma-scene { position: absolute; inset: 0; will-change: transform; }
+.nw-ma-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.nw-ma-electrons { position: absolute; opacity: 0; pointer-events: none; }
+.nw-electrons { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .nw-ma-ombre {
-  position: absolute; left: 22%; right: 22%; bottom: -14%; height: 10%; border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(15, 23, 42, .22), transparent 70%);
-  opacity: 0; animation: nw-allume .6s ease 2.9s forwards, nw-ombre 6s ease-in-out 3.5s infinite;
+  position: absolute; height: 9%; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(15, 23, 42, .2), transparent 70%);
 }
-@keyframes nw-flotte {
-  0%, 100% { transform: translateY(0) rotateY(-14deg) rotateX(4deg); }
-  50% { transform: translateY(-6%) rotateY(14deg) rotateX(-3deg); }
-}
-@keyframes nw-ombre { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .6; } }
-
-/* Électrons : ils suivent le contour du logo (voir Electrons.jsx) */
-.nw-electrons {
-  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
-  opacity: 0; animation: nw-allume .7s ease 2.9s forwards;
-}
-.nw-ma-logo { position: relative; }
-@keyframes nw-allume { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .nw-ma-flotte, .nw-ma-ombre { animation: none; }
-  .nw-electrons { animation: none; opacity: 1; }
-}
-@keyframes nw-allume { to { opacity: 1; } }
-
