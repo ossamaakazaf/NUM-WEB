@@ -174,17 +174,14 @@ export default function LogoAnime() {
       <div className="nw-ma-scene">
         <svg className="nw-ma-svg" viewBox={F.vue.join(' ')} aria-hidden="true">
           <defs>
-            <linearGradient
-              id="nw-ma-bleu"
-              x1="0"
-              y1="-80"
-              x2="0"
-              y2="8"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0" stopColor="#38bdf8" />
-              <stop offset=".55" stopColor="#2563eb" />
-              <stop offset="1" stopColor="#1d4ed8" />
+            <linearGradient id="nw-ma-bleu" x1="0" y1="0" x2="0" y2="1">
+              {/* Mêmes couleurs que le logo (relevées sur logo-w.png), du haut vers le bas de chaque forme */}
+              <stop offset="0" stopColor="#7ee5ff" />
+              <stop offset=".2" stopColor="#69d6ff" />
+              <stop offset=".4" stopColor="#3eb1fd" />
+              <stop offset=".6" stopColor="#1d8cf9" />
+              <stop offset=".8" stopColor="#0254ea" />
+              <stop offset="1" stopColor="#0035cd" />
             </linearGradient>
             <filter
               id="nw-ma-portee"
