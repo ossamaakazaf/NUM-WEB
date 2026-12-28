@@ -9,7 +9,10 @@ const { computeInvoice } = require('./compute');
 const { nextInvoiceNumber } = require('./numbering');
 const { buildCiiXml } = require('./cii');
 const { buildFacturXPdf } = require('./pdf');
-const { createRequireAuth } = require('../accounts/middleware');
+const {
+  createRequireAuth,
+  requireFrenchCompany,
+} = require('../accounts/middleware');
 const { ownedBy } = require('./scope');
 const { labelOf } = require('../einvoicing/lifecycle');
 const { addInvoiceActions } = require('../einvoicing/routes');
@@ -56,6 +59,7 @@ function sellerIsOrganization(req, res, next) {
 function createInvoicingRouter({ getPool }) {
   const router = express.Router();
   router.use(createRequireAuth({ getPool }));
+  router.use(requireFrenchCompany);
 
   // Calcul sans enregistrement (aperçu pour l'interface ou l'assistant IA)
   router.post(

@@ -6,16 +6,28 @@ import { useSearchParams } from "next/navigation";
 import { Container, Kicker, Glass } from "../../components/Ui";
 import { appelCompte, suiteSure } from "../../lib/compte";
 import CaseConditions from "../../components/legal/CaseConditions";
+import { EXEMPLE_TVA, estUE, listePays, paysProbable } from "../../lib/pays";
 
 function Formulaire() {
   const params = useSearchParams();
   const suite = suiteSure(params.get("suite"));
-  const [f, setF] = useState({ name: "", email: "", password: "", entreprise: "", siren: "", code: "" });
+  const [f, setF] = useState({ name: "", email: "", password: "", entreprise: "", pays: "FR", siren: "", numero: "", tva: "", code: "" });
+  const [pays, setPays] = useState(() => listePays("fr"));
   const [codeRequis, setCodeRequis] = useState(false);
   const [conditions, setConditions] = useState(false);
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  // Pays du visiteur et noms des pays dans sa langue (calculés dans le navigateur)
+  useEffect(() => {
+    const langue = (navigator.language || "fr").split("-")[0];
+    const probable = paysProbable();
+    queueMicrotask(() => {
+      setPays(listePays(langue));
+      setF((v) => ({ ...v, pays: probable }));
+    });
+  }, []);
 
   useEffect(() => {
     fetch("/api/auth/config")
@@ -35,7 +47,10 @@ function Formulaire() {
           name: f.name,
           email: f.email,
           password: f.password,
-          company: { name: f.entreprise, siren: f.siren },
+          company:
+            f.pays === "FR"
+              ? { name: f.entreprise, country: "FR", siren: f.siren, vatNumber: f.tva || null }
+              : { name: f.entreprise, country: f.pays, registrationNumber: f.numero, vatNumber: f.tva || null },
           registrationCode: f.code || null,
           acceptTerms: conditions,
         },
@@ -53,22 +68,46 @@ function Formulaire() {
         <div className="nw-h2" style={{ marginBottom: 0 }}>Votre entreprise</div>
         <div className="nw-grid2">
           <div>
+            <label className="nw-label" htmlFor="pays">Pays de l’entreprise *</label>
+            <select id="pays" className="nw-input" value={f.pays} onChange={set("pays")} translate="no" required>
+              {pays.map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.nom}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label className="nw-label" htmlFor="entreprise">Raison sociale *</label>
             <input id="entreprise" className="nw-input" value={f.entreprise} onChange={set("entreprise")} required />
           </div>
+        </div>
+        <div className="nw-grid2">
+          {f.pays === "FR" ? (
+            <div>
+              <label className="nw-label" htmlFor="siren">SIREN *</label>
+              <input id="siren" className="nw-input" inputMode="numeric" placeholder="9 chiffres" value={f.siren} onChange={set("siren")} required />
+            </div>
+          ) : (
+            <div>
+              <label className="nw-label" htmlFor="numero">N° d’immatriculation de l’entreprise *</label>
+              <input id="numero" className="nw-input" placeholder="Registre du commerce ou équivalent" value={f.numero} onChange={set("numero")} required />
+            </div>
+          )}
           <div>
-            <label className="nw-label" htmlFor="siren">SIREN *</label>
-            <input
-              id="siren"
-              className="nw-input"
-              inputMode="numeric"
-              placeholder="9 chiffres"
-              value={f.siren}
-              onChange={set("siren")}
-              required
-            />
+            <label className="nw-label" htmlFor="tva">
+              {estUE(f.pays) ? "N° de TVA intracommunautaire" : "N° de TVA ou identifiant fiscal"} (si vous en avez un)
+            </label>
+            <input id="tva" className="nw-input" placeholder={EXEMPLE_TVA[f.pays] ? `ex. ${EXEMPLE_TVA[f.pays]}` : ""} value={f.tva} onChange={set("tva")} translate="no" />
           </div>
         </div>
+        {f.pays !== "FR" && (
+          <p className="nw-muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
+            {estUE(f.pays)
+              ? "Avec un n° de TVA intracommunautaire valide, votre abonnement est facturé sans TVA française (autoliquidation). La facturation électronique française (Factur-X, plateforme agréée) est réservée aux entreprises établies en France."
+              : "Votre abonnement est facturé sans TVA française. La facturation électronique française (Factur-X, plateforme agréée) est réservée aux entreprises établies en France."}
+          </p>
+        )}
         <div className="nw-h2" style={{ marginBottom: 0, marginTop: 6 }}>Vous</div>
         <div className="nw-grid2">
           <div>

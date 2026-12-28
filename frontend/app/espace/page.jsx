@@ -191,7 +191,7 @@ export default function EspacePage() {
             </h1>
             {org && (
               <div className="nw-tdb-sous">
-                <span translate="no">{org.name}</span> · SIREN {org.siren}
+                <span translate="no">{org.name}</span> · {org.siren ? `SIREN ${org.siren}` : org.registrationNumber}
               </div>
             )}
           </div>

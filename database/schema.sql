@@ -103,11 +103,19 @@ create index if not exists ereporting_entries_period_idx
 
 create table if not exists organizations (
   id bigint generated always as identity primary key,
-  siren char(9) not null unique,
+  siren char(9) unique, -- entreprises établies en France
+  country char(2) not null default 'FR', -- pays d'établissement (ISO 3166-1)
+  registration_number text, -- numéro d'immatriculation local, hors France
+  vat_number text, -- n° de TVA (intracommunautaire dans l'UE)
+  vat_valid boolean, -- n° reconnu par VIES (entreprises de l'UE hors France)
+  vat_checked_at timestamptz,
   name text not null,
   profile jsonb not null default '{}'::jsonb, -- fiche vendeur : adresse, TVA, forme juridique…
   created_at timestamptz not null default now()
 );
+
+create unique index if not exists organizations_registration_idx
+  on organizations (country, registration_number) where registration_number is not null;
 
 create table if not exists users (
   id bigint generated always as identity primary key,

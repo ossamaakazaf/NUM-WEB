@@ -359,6 +359,86 @@ describe.skipIf(!url)(
       );
     });
 
+    it('inscrit une entreprise hors de France avec son numéro local et sa TVA', async () => {
+      const be = await register({
+        name: 'Lotte',
+        email: 'lotte@bruxelles.be',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Bruxelles SRL',
+          country: 'BE',
+          registrationNumber: '0123.456.789',
+          vatNumber: 'be 0123 456 789',
+        },
+      });
+      expect(be.status).toBe(201);
+      expect(be.body.organization).toMatchObject({
+        siren: null,
+        country: 'BE',
+        eu: true,
+        registrationNumber: '0123.456.789',
+        vatNumber: 'BE0123456789',
+        features: { einvoicing: false },
+      });
+      const lotte = as(be.body.token);
+      expect((await lotte('get', '/auth/me')).body.organization.country).toBe(
+        'BE',
+      );
+      // Même pays et même numéro : un seul compte
+      const double = await register({
+        name: 'Autre',
+        email: 'autre@bruxelles.be',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Bruxelles bis',
+          country: 'BE',
+          registrationNumber: '0123.456.789',
+        },
+      });
+      expect(double.status).toBe(409);
+      // N° de TVA au mauvais format pour le pays
+      const tva = await register({
+        name: 'Hans',
+        email: 'hans@berlin.de',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Berlin GmbH',
+          country: 'DE',
+          registrationNumber: 'HRB 12345',
+          vatNumber: 'DE12',
+        },
+      });
+      expect(tva.status).toBe(400);
+      expect(tva.body.error).toMatch(/format attendu pour ce pays/);
+      // Numéro local obligatoire hors de France
+      const sansNumero = await register({
+        name: 'Hans',
+        email: 'hans@berlin.de',
+        password: 'motdepasse-solide',
+        company: { name: 'Berlin GmbH', country: 'DE' },
+      });
+      expect(sansNumero.status).toBe(400);
+      expect(sansNumero.body.error).toMatch(/numéro d’immatriculation/);
+      // Hors UE, sans TVA : accepté
+      const ca = await register({
+        name: 'Émile',
+        email: 'emile@montreal.ca',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Montréal inc.',
+          country: 'CA',
+          registrationNumber: '1234567890',
+        },
+      });
+      expect(ca.status).toBe(201);
+      expect(ca.body.organization.eu).toBe(false);
+      // La facturation électronique française leur est fermée, avec une phrase claire
+      const factures = await lotte('get', '/invoices');
+      expect(factures.status).toBe(403);
+      expect(factures.body.error).toMatch(/établies en France/);
+      expect((await lotte('get', '/ereporting/entries')).status).toBe(403);
+    });
+
     it('enregistre la version et la date des conditions acceptées', async () => {
       const r = await pool.query(
         "select terms_version, terms_accepted_at from users where email = 'admin@numeweb.fr'",

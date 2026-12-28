@@ -188,9 +188,16 @@ export default function Offres({ demande }) {
           ))}
         </div>
         <p className="nw-offres-note">
-          Prix hors taxes (TVA 20 % en sus). Paiement sécurisé par carte avec Stripe ; en mensuel, sans engagement et
-          résiliable à tout moment. Au-delà du nombre de factures inclus, vous pouvez passer à l’offre supérieure à tout
-          moment.
+          Prix hors taxes, réservés aux professionnels. TVA française de 20 % pour les entreprises établies en France ;
+          sans TVA française pour les entreprises d’un autre pays de l’Union européenne disposant d’un n° de TVA
+          intracommunautaire valide (autoliquidation) et pour celles établies hors de l’Union européenne. Le montant
+          exact s’affiche avant le paiement. Paiement sécurisé par carte avec Stripe ; résiliation à tout moment depuis
+          votre compte, effective à la fin de la période en cours. Au-delà du nombre de factures inclus, vous pouvez
+          passer à l’offre supérieure à tout moment.
+        </p>
+        <p className="nw-offres-note">
+          La facturation électronique (Factur-X, plateforme agréée, e-reporting) est pour l’instant réservée aux
+          entreprises établies en France. Voir les <a href="/conditions-generales">conditions générales</a>.
         </p>
 
         <section className="nw-section">

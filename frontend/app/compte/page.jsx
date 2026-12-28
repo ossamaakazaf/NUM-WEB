@@ -6,6 +6,7 @@ import { Container, Kicker, Glass, BtnLink } from "../../components/Ui";
 import { useSession, appelCompte, rafraichirSession, deconnecter } from "../../lib/compte";
 import { dateFr } from "../../lib/factures";
 import { OFFRES_NOMS, STATUTS, ouvrirPortail } from "../../lib/abonnement";
+import { nomPays } from "../../lib/pays";
 
 const ROLES = { owner: "Administrateur", member: "Collaborateur" };
 const adresseVide = { line1: "", line2: "", postalCode: "", city: "", country: "FR" };
@@ -258,7 +259,7 @@ function FicheEntreprise({ organization, modifiable }) {
     legalForm: p.legalForm || "",
     shareCapital: p.shareCapital ?? "",
     rcs: p.rcs || "",
-    address: { ...adresseVide, ...(p.address || {}) },
+    address: { ...adresseVide, country: organization.country || "FR", ...(p.address || {}) },
   });
   const [executer, retour] = useRetour();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -301,14 +302,27 @@ function FicheEntreprise({ organization, modifiable }) {
           <Champ label="Raison sociale *">
             <input className="nw-input" value={f.name} onChange={set("name")} readOnly={ro} required />
           </Champ>
-          <Champ label="SIREN">
-            <input className="nw-input" value={organization.siren} readOnly />
-          </Champ>
-          <Champ label="SIRET (siège)">
-            <input className="nw-input" value={f.siret} onChange={set("siret")} readOnly={ro} placeholder="14 chiffres" />
-          </Champ>
+          {organization.siren ? (
+            <>
+              <Champ label="SIREN">
+                <input className="nw-input" value={organization.siren} readOnly />
+              </Champ>
+              <Champ label="SIRET (siège)">
+                <input className="nw-input" value={f.siret} onChange={set("siret")} readOnly={ro} placeholder="14 chiffres" />
+              </Champ>
+            </>
+          ) : (
+            <>
+              <Champ label="Pays">
+                <input className="nw-input" value={nomPays(organization.country)} readOnly translate="no" />
+              </Champ>
+              <Champ label="N° d’immatriculation">
+                <input className="nw-input" value={organization.registrationNumber || ""} readOnly />
+              </Champ>
+            </>
+          )}
           <Champ label="N° TVA intracommunautaire">
-            <input className="nw-input" value={f.vatNumber} onChange={set("vatNumber")} readOnly={ro} placeholder="Calculé si vide" />
+            <input className="nw-input" value={f.vatNumber} onChange={set("vatNumber")} readOnly={ro} placeholder={organization.siren ? "Calculé si vide" : ""} />
           </Champ>
         </div>
         <Champ label="Adresse">

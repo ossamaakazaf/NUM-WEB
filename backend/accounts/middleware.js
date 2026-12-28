@@ -41,4 +41,20 @@ function requireOwner(req, res, next) {
   next();
 }
 
-module.exports = { bearerToken, createRequireAuth, requireOwner };
+// Facturation électronique française (Factur-X avec SIREN, plateforme agréée,
+// e-reporting) : réservée aux entreprises établies en France
+function requireFrenchCompany(req, res, next) {
+  if (req.organization?.siren) return next();
+  return res.status(403).json({
+    ok: false,
+    error:
+      'La facturation électronique de NUMEWEB est pour l’instant réservée aux entreprises établies en France (SIREN). Elle sera proposée dans d’autres pays prochainement.',
+  });
+}
+
+module.exports = {
+  bearerToken,
+  createRequireAuth,
+  requireOwner,
+  requireFrenchCompany,
+};

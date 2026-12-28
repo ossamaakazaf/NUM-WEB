@@ -3,7 +3,8 @@
 // Seule variable obligatoire : STRIPE_SECRET_KEY. Le reste se met en place tout
 // seul au premier besoin :
 // - les produits et prix (Essentiel, Pro ; mensuel, annuel) avec un « lookup_key »,
-// - le taux de TVA française à 20 %,
+// - le taux de TVA française à 20 %, appliqué selon le pays du client (billing/tax.js),
+//   sauf si Stripe Tax est activé sur le compte : il calcule alors la taxe lui-même,
 // - la configuration du portail client (moyen de paiement, factures, résiliation),
 // - le webhook vers ce serveur (adresse RENDER_EXTERNAL_URL ou BACKEND_URL), dont
 //   le secret est gardé en base. STRIPE_WEBHOOK_SECRET reste possible pour un
@@ -16,6 +17,12 @@ const {
   parseLookupKey,
   ACTIVE_STATUSES,
 } = require('./plans');
+const { taxTreatment, invoiceFooter } = require('./tax');
+const { checkVatNumber } = require('./vies');
+const { isEU } = require('../accounts/countries');
+
+// Nouvelle vérification VIES d'un n° de TVA au-delà de ce délai
+const VAT_CHECK_DAYS = 30;
 
 const WEBHOOK_PATH = '/api/v1/billing/webhook';
 const WEBHOOK_EVENTS = [
@@ -50,7 +57,7 @@ function subscriptionOf(org) {
   };
 }
 
-function createBilling({ stripe, getPool }) {
+function createBilling({ stripe, getPool, vies = checkVatNumber }) {
   const enabled = Boolean(stripe);
   const mode = () =>
     /_live_/.test(process.env.STRIPE_SECRET_KEY || '') ? 'live' : 'test';
@@ -152,6 +159,41 @@ function createBilling({ stripe, getPool }) {
     return rate.id;
   }
 
+  // ===== Stripe Tax : activé sur le compte Stripe ? (STRIPE_TAX=off pour l'ignorer)
+  async function stripeTaxActive() {
+    if (process.env.STRIPE_TAX === 'off') return false;
+    if (cache.stripeTax !== undefined) return cache.stripeTax;
+    try {
+      const settings = await stripe.tax?.settings?.retrieve?.();
+      cache.stripeTax = settings?.status === 'active';
+    } catch {
+      cache.stripeTax = false;
+    }
+    return cache.stripeTax;
+  }
+
+  // ===== Traitement fiscal de l'entreprise : son n° de TVA est vérifié sur VIES
+  // (dans l'UE, hors France), au plus tous les 30 jours ou quand il change
+  async function treatmentFor(org) {
+    const country = org.country || 'FR';
+    const vatNumber = org.vat_number || null;
+    let vatValid = org.vat_valid;
+    if (country !== 'FR' && isEU(country) && vatNumber) {
+      const stale =
+        !org.vat_checked_at ||
+        Date.now() - new Date(org.vat_checked_at).getTime() >
+          VAT_CHECK_DAYS * 86400_000;
+      if (stale || vatValid == null) {
+        ({ valid: vatValid } = await vies(vatNumber));
+        await getPool().query(
+          'update organizations set vat_valid = $2, vat_checked_at = now() where id = $1',
+          [org.id, vatValid],
+        );
+      }
+    }
+    return taxTreatment({ country, vatNumber, vatValid });
+  }
+
   // ===== Portail client : moyen de paiement, factures, changement d'offre, résiliation
   async function portalConfiguration() {
     if (cache.portal) return cache.portal;
@@ -205,10 +247,14 @@ function createBilling({ stripe, getPool }) {
     const customer = await stripe.customers.create({
       name: organization.name,
       email: user.email,
-      preferred_locales: ['fr'],
+      preferred_locales: (organization.country || 'FR') === 'FR' ? ['fr'] : [],
       metadata: {
         organization_id: String(organization.id),
-        siren: organization.siren,
+        country: organization.country || 'FR',
+        ...(organization.siren ? { siren: organization.siren } : {}),
+        ...(organization.registration_number
+          ? { registration_number: organization.registration_number }
+          : {}),
       },
     });
     // Si un autre onglet l'a créé entre-temps, on garde le premier
@@ -218,6 +264,19 @@ function createBilling({ stripe, getPool }) {
       [organization.id, customer.id],
     );
     return u.rows[0].stripe_customer_id;
+  }
+
+  // N° de TVA intracommunautaire du client, affiché sur ses factures Stripe
+  async function addVatId(customer, vatNumber) {
+    const existing = await stripe.customers.listTaxIds(customer, {
+      limit: 100,
+    });
+    // Stripe attend le préfixe EL pour la Grèce, comme VIES
+    if (existing.data.some((t) => t.value === vatNumber)) return;
+    await stripe.customers.createTaxId(customer, {
+      type: 'eu_vat',
+      value: vatNumber,
+    });
   }
 
   async function loadOrganization(id) {
@@ -291,30 +350,45 @@ function createBilling({ stripe, getPool }) {
         'Votre entreprise a déjà un abonnement. Pour changer d’offre, passez par « Gérer mon abonnement » dans Mon compte.',
       );
     }
-    const [{ prices }, tax, customer] = await Promise.all([
+    const auto = await stripeTaxActive();
+    // Sans Stripe Tax : TVA selon le pays (vérification VIES avant le paiement)
+    const treatment = auto ? null : await treatmentFor(org);
+    const [{ prices }, customer] = await Promise.all([
       catalog(),
-      taxRate(),
-      customerFor(organization, user),
+      customerFor({ ...organization, ...org }, user),
     ]);
+    const line = { price: prices[lookupKey(plan, periode)], quantity: 1 };
+    if (treatment?.rate === 20) line.tax_rates = [await taxRate()];
+    if (treatment) {
+      // Mention fiscale et mentions B2B sur les factures ; n° de TVA du client
+      await stripe.customers.update(customer, {
+        invoice_settings: { footer: invoiceFooter(treatment) },
+      });
+      if (treatment.kind === 'reverse_charge') {
+        await addVatId(customer, org.vat_number);
+      }
+    }
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer,
       client_reference_id: String(organization.id),
-      line_items: [
-        {
-          price: prices[lookupKey(plan, periode)],
-          quantity: 1,
-          tax_rates: [tax],
-        },
-      ],
-      locale: 'fr',
+      line_items: [line],
+      locale: 'auto',
       billing_address_collection: 'required',
-      tax_id_collection: { enabled: true },
+      ...(auto
+        ? {
+            automatic_tax: { enabled: true },
+            tax_id_collection: { enabled: true },
+          }
+        : {}),
       customer_update: { name: 'auto', address: 'auto' },
       allow_promotion_codes: true,
       metadata: { organization_id: String(organization.id), plan, periode },
       subscription_data: {
-        metadata: { organization_id: String(organization.id) },
+        metadata: {
+          organization_id: String(organization.id),
+          tax: auto ? 'stripe_tax' : treatment.kind,
+        },
       },
       success_url: `${appUrl()}/compte?abonnement=ok&session_id={CHECKOUT_SESSION_ID}#abonnement`,
       cancel_url: `${appUrl()}/abonnements?annule=1&offre=${plan}&periode=${periode}`,
@@ -352,7 +426,7 @@ function createBilling({ stripe, getPool }) {
       customer: org.stripe_customer_id,
       configuration: await portalConfiguration(),
       return_url: `${appUrl()}/compte#abonnement`,
-      locale: 'fr',
+      locale: 'auto',
     });
     return { url: session.url };
   }

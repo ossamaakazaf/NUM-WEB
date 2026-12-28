@@ -55,6 +55,9 @@ async function findSession(db, token) {
       name: row.org_name,
       profile: row.org_profile || {},
       logoHash: row.org_logo_hash || null,
+      country: row.org_row?.country || 'FR',
+      registration_number: row.org_row?.registration_number || null,
+      vat_number: row.org_row?.vat_number || null,
       // to_jsonb : la session reste lisible même avant la mise à jour du schéma
       subscription: subscriptionOf(row.org_row || {}),
     },
