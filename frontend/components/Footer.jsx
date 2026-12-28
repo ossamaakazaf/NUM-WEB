@@ -43,6 +43,12 @@ export default function Footer() {
       </div>
       <div className="nw-footer-bas">
         <span>© {new Date().getFullYear()} NUMEWEB. Tous droits réservés.</span>
+        <nav className="nw-footer-legal" aria-label="Informations légales">
+          <Link href="/mentions-legales">Mentions légales</Link>
+          <Link href="/conditions-generales">Conditions générales</Link>
+          <Link href="/confidentialite">Confidentialité</Link>
+          <Link href="/confidentialite#cookies">Cookies</Link>
+        </nav>
         <ChoixLangue />
       </div>
     </footer>

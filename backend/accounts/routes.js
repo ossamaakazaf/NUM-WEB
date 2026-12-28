@@ -24,6 +24,7 @@ const {
   deleteSession,
 } = require('./sessions');
 const { createRequireAuth, requireOwner } = require('./middleware');
+const { TERMS_VERSION, acceptTerms } = require('./legal');
 const { clientIp } = require('./client-ip');
 const {
   LOGO_MAX_BYTES,
@@ -178,6 +179,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           siren: siren.required(),
         }).required(),
         registrationCode: Joi.string().allow('', null),
+        acceptTerms,
       }),
     }),
     async (req, res, next) => {
@@ -209,11 +211,12 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
             };
           }
           const user = await db.query(
-            `insert into users(organization_id, email, name, password_hash, role)
-             values ($1, $2, $3, $4, 'owner')
+            `insert into users(organization_id, email, name, password_hash, role,
+                               terms_version, terms_accepted_at)
+             values ($1, $2, $3, $4, 'owner', $5, now())
              on conflict do nothing
              returning *`,
-            [org.rows[0].id, req.body.email, name, passwordHash],
+            [org.rows[0].id, req.body.email, name, passwordHash, TERMS_VERSION],
           );
           if (!user.rows[0]) {
             return {
@@ -332,6 +335,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         token: Joi.string().max(200).required(),
         name: personName.required(),
         password: password.required(),
+        acceptTerms,
       }),
     }),
     async (req, res, next) => {
@@ -347,8 +351,9 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
             };
           }
           const user = await db.query(
-            `insert into users(organization_id, email, name, password_hash, role)
-             values ($1, $2, $3, $4, $5)
+            `insert into users(organization_id, email, name, password_hash, role,
+                               terms_version, terms_accepted_at)
+             values ($1, $2, $3, $4, $5, $6, now())
              on conflict do nothing
              returning *`,
             [
@@ -357,6 +362,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
               req.body.name,
               passwordHash,
               inv.role,
+              TERMS_VERSION,
             ],
           );
           if (!user.rows[0]) {
@@ -536,6 +542,83 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           [req.user.id, req.body.name],
         );
         res.json({ ok: true, user: publicUser(r.rows[0]) });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ===== Suppression du compte (droit à l'effacement, RGPD art. 17)
+  // Un membre supprime son propre compte. L'administrateur supprime le compte
+  // de toute l'entreprise : membres, invitations, factures et déclarations.
+  // Mot de passe exigé ; refusé tant qu'un abonnement doit encore se renouveler.
+  router.post(
+    '/me/delete',
+    accountLimiter,
+    celebrate({
+      body: Joi.object({ password: Joi.string().max(200).required() }),
+    }),
+    async (req, res, next) => {
+      try {
+        const r = await getPool().query(
+          'select password_hash from users where id = $1',
+          [req.user.id],
+        );
+        const ok = await verifyPassword(
+          req.body.password,
+          r.rows[0]?.password_hash,
+        );
+        if (!ok) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Le mot de passe est incorrect.',
+          });
+        }
+        if (req.user.role !== 'owner') {
+          await getPool().query('delete from users where id = $1', [
+            req.user.id,
+          ]);
+          return res.json({ ok: true, deleted: 'user' });
+        }
+        const org = (
+          await getPool().query('select * from organizations where id = $1', [
+            req.organization.id,
+          ])
+        ).rows[0];
+        const sub = subscriptionOf(org || {});
+        if (sub.active && !sub.cancelAtPeriodEnd) {
+          return res.status(409).json({
+            ok: false,
+            error:
+              'Votre abonnement est encore actif. Résiliez-le d’abord dans « Gérer mon abonnement » : vous pourrez ensuite supprimer le compte.',
+          });
+        }
+        await inTransaction(getPool(), async (db) => {
+          const siren = org.siren;
+          if (siren) {
+            await db.query(
+              `delete from invoices where (direction = 'outgoing' and seller_siren = $1)
+                 or (direction = 'incoming' and buyer_siren = $1)`,
+              [siren],
+            );
+            await db.query(
+              'delete from invoice_counters where seller_siren = $1',
+              [siren],
+            );
+            await db.query(
+              'delete from ereporting_entries where seller_siren = $1',
+              [siren],
+            );
+            await db.query(
+              'delete from ereporting_reports where seller_siren = $1',
+              [siren],
+            );
+          }
+          // Membres, sessions, invitations et liens de réinitialisation suivent
+          await db.query('delete from organizations where id = $1', [org.id]);
+          return {};
+        });
+        res.json({ ok: true, deleted: 'organization' });
       } catch (err) {
         next(err);
       }

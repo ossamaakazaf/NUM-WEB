@@ -340,6 +340,7 @@ describe('n° de TVA et messages d’erreur', () => {
         email: 'pas-un-email',
         password: 'motdepasse-solide',
         company: { name: 'X', siren: SELLER_SIREN },
+        acceptTerms: true,
       });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe(

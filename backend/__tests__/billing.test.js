@@ -186,6 +186,7 @@ describe.skipIf(!url)('abonnements Stripe', () => {
         email: 'admin@abonne.fr',
         password: 'motdepasse-solide',
         company: { name: 'Abonné SAS', siren: '732829320' },
+        acceptTerms: true,
       });
     token = r.body.token;
     const inv = await api(token)('post', '/auth/invitations').send({
@@ -193,7 +194,12 @@ describe.skipIf(!url)('abonnements Stripe', () => {
     });
     const acc = await request(app)
       .post('/api/v1/auth/invitations/accept')
-      .send({ token: inv.body.token, name: 'Léa', password: 'motdepasse-lea' });
+      .send({
+        token: inv.body.token,
+        name: 'Léa',
+        password: 'motdepasse-lea',
+        acceptTerms: true,
+      });
     memberToken = acc.body.token;
     const o = await request(app)
       .post('/api/v1/auth/register')
@@ -202,6 +208,7 @@ describe.skipIf(!url)('abonnements Stripe', () => {
         email: 'autre@ailleurs.fr',
         password: 'motdepasse-solide',
         company: { name: 'Ailleurs SARL', siren: '443061841' },
+        acceptTerms: true,
       });
     otherToken = o.body.token;
   });

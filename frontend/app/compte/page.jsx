@@ -104,6 +104,57 @@ function MotDePasse() {
   );
 }
 
+// Suppression du compte (droit à l'effacement) : un membre supprime son compte,
+// l'administrateur celui de toute l'entreprise
+function Suppression({ user, organization }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [mdp, setMdp] = useState("");
+  const [executer, retour] = useRetour();
+  const admin = user.role === "owner";
+  return (
+    <Glass style={{ padding: 16 }}>
+      <div className="nw-h2">{admin ? "Supprimer le compte de l’entreprise" : "Supprimer mon compte"}</div>
+      <p className="nw-muted" style={{ margin: "0 0 10px", fontSize: 14, lineHeight: 1.6 }}>
+        {admin ? (
+          <>
+            La suppression est définitive : le compte de <strong>{organization.name}</strong>, ses membres, ses
+            factures et ses déclarations sont effacés. Exportez d’abord les factures que vous devez conserver
+            (en France, dix ans). Un abonnement en cours doit être résilié au préalable.
+          </>
+        ) : (
+          "Votre compte personnel est effacé ; les données de l’entreprise restent à sa disposition."
+        )}
+      </p>
+      {!ouvert ? (
+        <button type="button" className="nw-btn" onClick={() => setOuvert(true)}>
+          {admin ? "Supprimer le compte de l’entreprise…" : "Supprimer mon compte…"}
+        </button>
+      ) : (
+        <form
+          className="nw-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            executer(async () => {
+              await appelCompte("/api/compte/me/delete", { method: "POST", body: { password: mdp } });
+              await fetch("/api/auth/deconnexion", { method: "POST" }).catch(() => {});
+              window.location.assign("/?compte=supprime");
+            }, "Compte supprimé.");
+          }}
+        >
+          <Champ label="Confirmez avec votre mot de passe">
+            <input className="nw-input" type="password" autoComplete="current-password" value={mdp} onChange={(e) => setMdp(e.target.value)} required />
+          </Champ>
+          {retour}
+          <div className="nw-actions">
+            <button className="nw-btn nw-btn-danger">Supprimer définitivement</button>
+            <button type="button" className="nw-btn" onClick={() => setOuvert(false)}>Annuler</button>
+          </div>
+        </form>
+      )}
+    </Glass>
+  );
+}
+
 // Fiche de l'entreprise : reprise comme vendeur sur les factures
 // Prépare l'image pour la facture : PNG ou JPEG de 500 Ko au plus.
 // Une image trop grande ou dans un autre format (SVG, WebP…) est redessinée en PNG.
@@ -561,6 +612,7 @@ export default function ComptePage() {
               <MotDePasse />
             </div>
             <Equipe user={session.user} />
+            <Suppression user={session.user} organization={session.organization} />
           </div>
         )}
       </Container>

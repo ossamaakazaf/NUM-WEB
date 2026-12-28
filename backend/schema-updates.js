@@ -37,6 +37,9 @@ const STATEMENTS = [
      primary key (lang, hash)
    )`,
   `alter table translations enable row level security`,
+  // Acceptation des conditions générales (version et date, par utilisateur)
+  `alter table users add column if not exists terms_version text`,
+  `alter table users add column if not exists terms_accepted_at timestamptz`,
 ];
 
 async function applySchemaUpdates(pool) {

@@ -116,6 +116,8 @@ create table if not exists users (
   name text not null,
   password_hash text not null, -- scrypt
   role text not null default 'member' check (role in ('owner', 'member')),
+  terms_version text, -- version des conditions générales acceptées
+  terms_accepted_at timestamptz,
   created_at timestamptz not null default now(),
   last_login_at timestamptz
 );

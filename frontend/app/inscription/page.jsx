@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Container, Kicker, Glass } from "../../components/Ui";
 import { appelCompte, suiteSure } from "../../lib/compte";
+import CaseConditions from "../../components/legal/CaseConditions";
 
 function Formulaire() {
   const params = useSearchParams();
   const suite = suiteSure(params.get("suite"));
   const [f, setF] = useState({ name: "", email: "", password: "", entreprise: "", siren: "", code: "" });
   const [codeRequis, setCodeRequis] = useState(false);
+  const [conditions, setConditions] = useState(false);
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -35,6 +37,7 @@ function Formulaire() {
           password: f.password,
           company: { name: f.entreprise, siren: f.siren },
           registrationCode: f.code || null,
+          acceptTerms: conditions,
         },
       });
       window.location.assign(suite === "/espace" ? "/compte?bienvenue=1" : suite);
@@ -99,6 +102,7 @@ function Formulaire() {
             </div>
           </div>
         )}
+        <CaseConditions coche={conditions} onChange={setConditions} professionnel />
         {erreur && <div className="nw-erreur">{erreur}</div>}
         <button className="nw-btn nw-btn-primaire" disabled={chargement}>
           {chargement ? "Création du compte…" : "Créer le compte"}
