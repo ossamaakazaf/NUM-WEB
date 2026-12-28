@@ -56,9 +56,21 @@ function fakeStripe() {
     },
     customers: {
       create: async (p) => {
-        const o = { id: id('cus'), ...p };
+        const o = { id: id('cus'), taxIds: [], ...p };
         db.customers.push(o);
         return o;
+      },
+      update: async (cid, p) => {
+        const c = db.customers.find((x) => x.id === cid);
+        Object.assign(c, p);
+        return c;
+      },
+      listTaxIds: async (cid) =>
+        list(db.customers.find((x) => x.id === cid).taxIds),
+      createTaxId: async (cid, p) => {
+        const t = { id: id('txi'), ...p };
+        db.customers.find((x) => x.id === cid).taxIds.push(t);
+        return t;
       },
     },
     checkout: {
@@ -122,6 +134,8 @@ describe.skipIf(!url)('abonnements Stripe', () => {
   let token;
   let memberToken;
   let otherToken;
+  const viesCalls = [];
+  let viesDown = false;
   const api = (t) => (method, p) =>
     request(app)[method](`/api/v1${p}`).set('Authorization', `Bearer ${t}`);
 
@@ -174,7 +188,20 @@ describe.skipIf(!url)('abonnements Stripe', () => {
 
     stripe = fakeStripe();
     const { createBilling } = require('../billing/service');
-    billing = createBilling({ stripe, getPool: () => pool });
+    // VIES simulé : numéros connus, ou service indisponible
+    const vies = async (vat) => {
+      viesCalls.push(vat);
+      if (viesDown) {
+        const e = new Error(
+          'Le service européen de vérification des numéros de TVA (VIES) ne répond pas pour le moment. Réessayez dans quelques minutes.',
+        );
+        e.status = 503;
+        e.expose = true;
+        throw e;
+      }
+      return { valid: vat !== 'DE999999999' };
+    };
+    billing = createBilling({ stripe, getPool: () => pool, vies });
     const { createApp } = require('../app');
     const mailer = { enabled: true, send: async () => {} };
     app = createApp({ getPool: () => pool, mailer, billing });
@@ -186,6 +213,7 @@ describe.skipIf(!url)('abonnements Stripe', () => {
         email: 'admin@abonne.fr',
         password: 'motdepasse-solide',
         company: { name: 'Abonné SAS', siren: '732829320' },
+        acceptTerms: true,
       });
     token = r.body.token;
     const inv = await api(token)('post', '/auth/invitations').send({
@@ -193,7 +221,12 @@ describe.skipIf(!url)('abonnements Stripe', () => {
     });
     const acc = await request(app)
       .post('/api/v1/auth/invitations/accept')
-      .send({ token: inv.body.token, name: 'Léa', password: 'motdepasse-lea' });
+      .send({
+        token: inv.body.token,
+        name: 'Léa',
+        password: 'motdepasse-lea',
+        acceptTerms: true,
+      });
     memberToken = acc.body.token;
     const o = await request(app)
       .post('/api/v1/auth/register')
@@ -202,6 +235,7 @@ describe.skipIf(!url)('abonnements Stripe', () => {
         email: 'autre@ailleurs.fr',
         password: 'motdepasse-solide',
         company: { name: 'Ailleurs SARL', siren: '443061841' },
+        acceptTerms: true,
       });
     otherToken = o.body.token;
   });
@@ -391,6 +425,147 @@ describe.skipIf(!url)('abonnements Stripe', () => {
     expect(me.body.organization.subscription).toMatchObject({
       status: 'canceled',
       active: false,
+    });
+  });
+
+  describe('TVA selon le pays de l’entreprise', () => {
+    // Inscrit une entreprise et ouvre un paiement ; renvoie la session et le client Stripe
+    async function payer(company, email) {
+      const r = await request(app).post('/api/v1/auth/register').send({
+        name: 'Test',
+        email,
+        password: 'motdepasse-solide',
+        company,
+        acceptTerms: true,
+      });
+      expect(r.status).toBe(201);
+      const c = await api(r.body.token)('post', '/billing/checkout').send({
+        plan: 'essentiel',
+        periode: 'mensuel',
+      });
+      const session = stripe.db.sessions.at(-1);
+      const customer = stripe.db.customers.find(
+        (x) => x.id === session.customer,
+      );
+      return { res: c, session, customer, token: r.body.token };
+    }
+
+    it('France : TVA française à 20 % et mentions B2B sur les factures', async () => {
+      const { res, session, customer } = await payer(
+        { name: 'Paris SAS', siren: '552100554' },
+        'fr@tva.fr',
+      );
+      expect(res.status).toBe(200);
+      expect(session.line_items[0].tax_rates).toHaveLength(1);
+      expect(session.metadata).toBeDefined();
+      expect(session.subscription_data.metadata.tax).toBe('fr_vat');
+      expect(customer.invoice_settings.footer).toMatch(/40 €/);
+      expect(customer.invoice_settings.footer).not.toMatch(/Autoliquidation/);
+    });
+
+    it('UE avec n° de TVA valide : autoliquidation, sans TVA française', async () => {
+      const {
+        res,
+        session,
+        customer,
+        token: t,
+      } = await payer(
+        {
+          name: 'Gand BV',
+          country: 'BE',
+          registrationNumber: '0987654321',
+          vatNumber: 'BE0987654321',
+        },
+        'be@tva.be',
+      );
+      expect(res.status).toBe(200);
+      expect(session.line_items[0].tax_rates).toBeUndefined();
+      expect(session.subscription_data.metadata.tax).toBe('reverse_charge');
+      expect(customer.invoice_settings.footer).toMatch(
+        /Autoliquidation.*BE0987654321/,
+      );
+      expect(customer.taxIds).toEqual([
+        expect.objectContaining({ type: 'eu_vat', value: 'BE0987654321' }),
+      ]);
+      expect(viesCalls).toEqual(['BE0987654321']);
+      // Vérification gardée 30 jours : pas de nouvel appel à VIES
+      await api(t)('post', '/billing/checkout').send({
+        plan: 'pro',
+        periode: 'mensuel',
+      });
+      expect(viesCalls).toHaveLength(1);
+      expect(customer.taxIds).toHaveLength(1);
+    });
+
+    it('UE avec un n° de TVA refusé par VIES : TVA française à 20 %', async () => {
+      const { session } = await payer(
+        {
+          name: 'Köln GmbH',
+          country: 'DE',
+          registrationNumber: 'HRB 999',
+          vatNumber: 'DE999999999',
+        },
+        'de@tva.de',
+      );
+      expect(session.line_items[0].tax_rates).toHaveLength(1);
+      expect(session.subscription_data.metadata.tax).toBe('eu_no_vat');
+    });
+
+    it('hors UE : TVA non applicable (CGI art. 259-1)', async () => {
+      const { session, customer } = await payer(
+        {
+          name: 'Genève SA',
+          country: 'CH',
+          registrationNumber: 'CHE-123.456.789',
+        },
+        'ch@tva.ch',
+      );
+      expect(session.line_items[0].tax_rates).toBeUndefined();
+      expect(customer.invoice_settings.footer).toMatch(/259-1/);
+      expect(session.locale).toBe('auto');
+    });
+
+    it('VIES indisponible : pas de paiement, avec une phrase claire', async () => {
+      viesDown = true;
+      const { res } = await payer(
+        {
+          name: 'Lyon-Milan Srl',
+          country: 'IT',
+          registrationNumber: 'MI-123',
+          vatNumber: 'IT12345678901',
+        },
+        'it@tva.it',
+      );
+      viesDown = false;
+      expect(res.status).toBe(503);
+      expect(res.body.error).toMatch(/VIES/);
+    });
+
+    it('Stripe Tax activé : la taxe est calculée par Stripe', async () => {
+      const { createBilling } = require('../billing/service');
+      const avecTax = createBilling({
+        stripe: {
+          ...stripe,
+          tax: { settings: { retrieve: async () => ({ status: 'active' }) } },
+        },
+        getPool: () => pool,
+        vies: async () => ({ valid: true }),
+      });
+      const org = (
+        await pool.query(
+          "select * from organizations where siren = '552100554'",
+        )
+      ).rows[0];
+      await avecTax.createCheckout({
+        organization: { ...org, id: Number(org.id) },
+        user: { email: 'fr@tva.fr' },
+        plan: 'pro',
+        periode: 'annuel',
+      });
+      const session = stripe.db.sessions.at(-1);
+      expect(session.automatic_tax).toEqual({ enabled: true });
+      expect(session.line_items[0].tax_rates).toBeUndefined();
+      expect(session.subscription_data.metadata.tax).toBe('stripe_tax');
     });
   });
 

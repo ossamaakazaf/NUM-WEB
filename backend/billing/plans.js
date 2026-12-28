@@ -1,4 +1,4 @@
-// Offres payables en ligne. Montants HT en centimes ; la TVA (20 %) s'ajoute.
+// Offres payables en ligne. Montants HT en centimes ; la TVA s'ajoute selon le pays du client (tax.js).
 // En annuel, 2 mois sont offerts : 24 € et 66 € HT par mois, facturés pour l'année.
 // L'offre Premium est sur devis : elle n'est pas vendue en ligne.
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Container, Kicker, Glass } from "../../components/Ui";
 import { appelCompte } from "../../lib/compte";
+import CaseConditions from "../../components/legal/CaseConditions";
 
 function Formulaire() {
   const jeton = useSearchParams().get("jeton") || "";
@@ -13,6 +14,7 @@ function Formulaire() {
   const [nom, setNom] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [chargement, setChargement] = useState(false);
+  const [conditions, setConditions] = useState(false);
 
   useEffect(() => {
     appelCompte(`/api/auth/invitation?jeton=${encodeURIComponent(jeton)}`)
@@ -30,7 +32,7 @@ function Formulaire() {
     try {
       await appelCompte("/api/auth/invitation", {
         method: "POST",
-        body: { token: jeton, name: nom, password: motDePasse },
+        body: { token: jeton, name: nom, password: motDePasse, acceptTerms: conditions },
       });
       window.location.assign("/espace");
     } catch (err) {
@@ -75,6 +77,7 @@ function Formulaire() {
           required
         />
       </div>
+      <CaseConditions coche={conditions} onChange={setConditions} />
       {erreur && <div className="nw-erreur">{erreur}</div>}
       <button className="nw-btn nw-btn-primaire" disabled={chargement}>
         {chargement ? "Création du compte…" : "Rejoindre l’entreprise"}

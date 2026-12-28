@@ -48,8 +48,8 @@ export function BandeauOutils() {
                 className="nw-bandeau-logo"
                 style={{
                   background: couleur,
-                  WebkitMask: `url(https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/${slug}.svg) center / contain no-repeat`,
-                  mask: `url(https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/${slug}.svg) center / contain no-repeat`,
+                  WebkitMask: `url(/logos-tiers/${slug}.svg) center / contain no-repeat`,
+                  mask: `url(/logos-tiers/${slug}.svg) center / contain no-repeat`,
                 }}
               />
               {nom}

@@ -1,7 +1,8 @@
 // Comptes utilisateurs : /api/v1/auth
 //
-// Une entreprise (organisation) est identifiée par son SIREN et ne peut avoir
-// qu'un seul compte. La personne qui l'inscrit en devient l'administratrice
+// Une entreprise (organisation) est identifiée par son SIREN en France, ailleurs
+// par son pays et son numéro d'immatriculation local, et ne peut avoir qu'un
+// seul compte. La personne qui l'inscrit en devient l'administratrice
 // (rôle owner) et invite ensuite ses collaborateurs (rôle member).
 
 const express = require('express');
@@ -24,6 +25,8 @@ const {
   deleteSession,
 } = require('./sessions');
 const { createRequireAuth, requireOwner } = require('./middleware');
+const { TERMS_VERSION, acceptTerms } = require('./legal');
+const { isCountry, isEU, normalizeVat } = require('./countries');
 const { clientIp } = require('./client-ip');
 const {
   LOGO_MAX_BYTES,
@@ -61,6 +64,40 @@ const profileSchema = Joi.object({
   rcs: Joi.string().trim().max(100).allow(null),
 });
 
+// Entreprise à l'inscription : SIREN en France ; ailleurs, numéro d'immatriculation
+// local et, si l'entreprise en a un, numéro de TVA (format vérifié dans l'UE)
+const companySchema = Joi.object({
+  name: Joi.string().trim().min(1).max(200).required(),
+  country: Joi.string()
+    .uppercase()
+    .length(2)
+    .default('FR')
+    .custom((v, h) => (isCountry(v) ? v : h.error('country.invalid'))),
+  siren: Joi.when('country', {
+    is: 'FR',
+    then: siren.required(),
+    otherwise: Joi.any().strip(),
+  }),
+  registrationNumber: Joi.when('country', {
+    is: 'FR',
+    then: Joi.any().strip(),
+    otherwise: Joi.string()
+      .trim()
+      .min(2)
+      .max(40)
+      .pattern(/^[0-9A-Za-z .\-/]+$/)
+      .required(),
+  }),
+  vatNumber: Joi.string().trim().max(30).allow('', null),
+}).custom((v, h) => {
+  if (!v.vatNumber) return { ...v, vatNumber: null };
+  const n =
+    v.country === 'FR'
+      ? normalizeVat('FR', v.vatNumber)
+      : normalizeVat(v.country, v.vatNumber);
+  return n ? { ...v, vatNumber: n } : h.error('company.vat');
+});
+
 const idParam = celebrate({
   params: Joi.object({ id: Joi.number().integer().min(1).required() }),
 });
@@ -74,10 +111,25 @@ function sellerOf(organization) {
   };
 }
 
+// Pays et identifiants de l'entreprise, et fonctions propres à son pays
+function identityOf(organization) {
+  const row = organization.row || organization;
+  const country = row.country || 'FR';
+  return {
+    country,
+    eu: isEU(country),
+    registrationNumber: row.registration_number || null,
+    vatNumber: row.vat_number || organization.profile?.vatNumber || null,
+    // Factur-X, plateforme agréée et e-reporting : entreprises établies en France
+    features: { einvoicing: country === 'FR' && Boolean(organization.siren) },
+  };
+}
+
 function publicOrganization(organization) {
   return {
     id: organization.id,
     siren: organization.siren,
+    ...identityOf(organization),
     name: organization.name,
     profile: organization.profile || {},
     seller: sellerOf(organization),
@@ -173,11 +225,9 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         name: personName.required(),
         email: email.required(),
         password: password.required(),
-        company: Joi.object({
-          name: Joi.string().trim().min(1).max(200).required(),
-          siren: siren.required(),
-        }).required(),
+        company: companySchema.required(),
         registrationCode: Joi.string().allow('', null),
+        acceptTerms,
       }),
     }),
     async (req, res, next) => {
@@ -193,14 +243,25 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           });
         }
         const { name, company } = req.body;
+        const vatNumber = company.vatNumber;
         const passwordHash = await hashPassword(req.body.password);
         const result = await inTransaction(getPool(), async (db) => {
           const org = await db.query(
-            `insert into organizations(siren, name, profile)
-             values ($1, $2, $3)
-             on conflict (siren) do nothing
+            `insert into organizations(siren, country, registration_number, vat_number, name, profile)
+             values ($1, $2, $3, $4, $5, $6)
+             on conflict do nothing
              returning *`,
-            [company.siren, company.name, { name: company.name }],
+            [
+              company.country === 'FR' ? company.siren : null,
+              company.country,
+              company.country === 'FR' ? null : company.registrationNumber,
+              vatNumber,
+              company.name,
+              {
+                name: company.name,
+                ...(vatNumber ? { vatNumber } : {}),
+              },
+            ],
           );
           if (!org.rows[0]) {
             return {
@@ -209,11 +270,12 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
             };
           }
           const user = await db.query(
-            `insert into users(organization_id, email, name, password_hash, role)
-             values ($1, $2, $3, $4, 'owner')
+            `insert into users(organization_id, email, name, password_hash, role,
+                               terms_version, terms_accepted_at)
+             values ($1, $2, $3, $4, 'owner', $5, now())
              on conflict do nothing
              returning *`,
-            [org.rows[0].id, req.body.email, name, passwordHash],
+            [org.rows[0].id, req.body.email, name, passwordHash, TERMS_VERSION],
           );
           if (!user.rows[0]) {
             return {
@@ -332,6 +394,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
         token: Joi.string().max(200).required(),
         name: personName.required(),
         password: password.required(),
+        acceptTerms,
       }),
     }),
     async (req, res, next) => {
@@ -347,8 +410,9 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
             };
           }
           const user = await db.query(
-            `insert into users(organization_id, email, name, password_hash, role)
-             values ($1, $2, $3, $4, $5)
+            `insert into users(organization_id, email, name, password_hash, role,
+                               terms_version, terms_accepted_at)
+             values ($1, $2, $3, $4, $5, $6, now())
              on conflict do nothing
              returning *`,
             [
@@ -357,6 +421,7 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
               req.body.name,
               passwordHash,
               inv.role,
+              TERMS_VERSION,
             ],
           );
           if (!user.rows[0]) {
@@ -542,6 +607,83 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
     },
   );
 
+  // ===== Suppression du compte (droit à l'effacement, RGPD art. 17)
+  // Un membre supprime son propre compte. L'administrateur supprime le compte
+  // de toute l'entreprise : membres, invitations, factures et déclarations.
+  // Mot de passe exigé ; refusé tant qu'un abonnement doit encore se renouveler.
+  router.post(
+    '/me/delete',
+    accountLimiter,
+    celebrate({
+      body: Joi.object({ password: Joi.string().max(200).required() }),
+    }),
+    async (req, res, next) => {
+      try {
+        const r = await getPool().query(
+          'select password_hash from users where id = $1',
+          [req.user.id],
+        );
+        const ok = await verifyPassword(
+          req.body.password,
+          r.rows[0]?.password_hash,
+        );
+        if (!ok) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Le mot de passe est incorrect.',
+          });
+        }
+        if (req.user.role !== 'owner') {
+          await getPool().query('delete from users where id = $1', [
+            req.user.id,
+          ]);
+          return res.json({ ok: true, deleted: 'user' });
+        }
+        const org = (
+          await getPool().query('select * from organizations where id = $1', [
+            req.organization.id,
+          ])
+        ).rows[0];
+        const sub = subscriptionOf(org || {});
+        if (sub.active && !sub.cancelAtPeriodEnd) {
+          return res.status(409).json({
+            ok: false,
+            error:
+              'Votre abonnement est encore actif. Résiliez-le d’abord dans « Gérer mon abonnement » : vous pourrez ensuite supprimer le compte.',
+          });
+        }
+        await inTransaction(getPool(), async (db) => {
+          const siren = org.siren;
+          if (siren) {
+            await db.query(
+              `delete from invoices where (direction = 'outgoing' and seller_siren = $1)
+                 or (direction = 'incoming' and buyer_siren = $1)`,
+              [siren],
+            );
+            await db.query(
+              'delete from invoice_counters where seller_siren = $1',
+              [siren],
+            );
+            await db.query(
+              'delete from ereporting_entries where seller_siren = $1',
+              [siren],
+            );
+            await db.query(
+              'delete from ereporting_reports where seller_siren = $1',
+              [siren],
+            );
+          }
+          // Membres, sessions, invitations et liens de réinitialisation suivent
+          await db.query('delete from organizations where id = $1', [org.id]);
+          return {};
+        });
+        res.json({ ok: true, deleted: 'organization' });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   // Changement de mot de passe : les autres sessions sont fermées
   router.put(
     '/password',
@@ -590,9 +732,23 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
     async (req, res, next) => {
       try {
         const profile = req.body;
+        const country = req.organization.country || 'FR';
+        // Le pays de l'entreprise est fixé à l'inscription : l'adresse du siège s'y trouve
+        if (profile.address) profile.address.country = country;
+        if (profile.vatNumber && country !== 'FR') {
+          const n = normalizeVat(country, profile.vatNumber);
+          if (!n) {
+            return res.status(400).json({
+              ok: false,
+              error:
+                'Le n° de TVA n’a pas le format attendu pour le pays de votre entreprise. Vérifiez-le, ou laissez le champ vide si votre entreprise n’en a pas.',
+            });
+          }
+          profile.vatNumber = n;
+        }
         if (
           profile.siret &&
-          !profile.siret.startsWith(req.organization.siren)
+          !profile.siret.startsWith(req.organization.siren || '-')
         ) {
           return res.status(400).json({
             ok: false,
@@ -601,9 +757,16 @@ function createAccountsRouter({ getPool, mailer = createMailerFromEnv() }) {
           });
         }
         const r = await getPool().query(
-          `update organizations set name = $2, profile = $3
+          `update organizations set name = $2, profile = $3, vat_number = $4,
+             vat_valid = case when vat_number is distinct from $4 then null else vat_valid end,
+             vat_checked_at = case when vat_number is distinct from $4 then null else vat_checked_at end
            where id = $1 returning *`,
-          [req.organization.id, profile.name, profile],
+          [
+            req.organization.id,
+            profile.name,
+            profile,
+            profile.vatNumber || null,
+          ],
         );
         const org = { ...r.rows[0], id: Number(r.rows[0].id) };
         res.json({ ok: true, organization: publicOrganization(org) });

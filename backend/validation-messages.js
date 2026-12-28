@@ -95,6 +95,18 @@ function messageFor(detail) {
   if (last === 'dueDate' && type === 'date.min') {
     return 'La date d’échéance ne peut pas être antérieure à la date d’émission.';
   }
+  if (type === 'company.vat') {
+    return 'Le n° de TVA n’a pas le format attendu pour ce pays. Vérifiez-le, ou laissez le champ vide si votre entreprise n’en a pas.';
+  }
+  if (type === 'country.invalid') {
+    return 'Choisissez le pays de votre entreprise dans la liste.';
+  }
+  if (last === 'registrationNumber' && type !== 'string.max') {
+    return 'Indiquez le numéro d’immatriculation de votre entreprise dans son pays (par exemple son numéro au registre du commerce).';
+  }
+  if (last === 'acceptTerms') {
+    return 'Pour créer votre compte, acceptez les conditions générales et la politique de confidentialité.';
+  }
   if (last === 'lines' && type === 'array.min') {
     return 'Ajoutez au moins une ligne à la facture.';
   }

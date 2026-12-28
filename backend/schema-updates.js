@@ -37,6 +37,18 @@ const STATEMENTS = [
      primary key (lang, hash)
    )`,
   `alter table translations enable row level security`,
+  // Acceptation des conditions générales (version et date, par utilisateur)
+  `alter table users add column if not exists terms_version text`,
+  `alter table users add column if not exists terms_accepted_at timestamptz`,
+  // Entreprises de tous les pays : SIREN pour la France, numéro local ailleurs
+  `alter table organizations add column if not exists country char(2) not null default 'FR'`,
+  `alter table organizations add column if not exists registration_number text`,
+  `alter table organizations add column if not exists vat_number text`,
+  `alter table organizations alter column siren drop not null`,
+  `alter table organizations add column if not exists vat_valid boolean`,
+  `alter table organizations add column if not exists vat_checked_at timestamptz`,
+  `create unique index if not exists organizations_registration_idx
+     on organizations (country, registration_number) where registration_number is not null`,
 ];
 
 async function applySchemaUpdates(pool) {

@@ -29,7 +29,9 @@ describe.skipIf(!url)(
       request(app)[method](`/api/v1${p}`).set('Authorization', `Bearer ${t}`);
     const api = (method, p) => as(token)(method, p);
     const register = (body) =>
-      request(app).post('/api/v1/auth/register').send(body);
+      request(app)
+        .post('/api/v1/auth/register')
+        .send({ acceptTerms: true, ...body });
     const login = (email, password) =>
       request(app).post('/api/v1/auth/login').send({ email, password });
 
@@ -282,6 +284,169 @@ describe.skipIf(!url)(
         company: { name: 'Client SARL', siren: '552100554' },
       });
       expect(court.status).toBe(400);
+      // Sans acceptation des conditions générales : refusé, avec une phrase claire
+      const sansConditions = await register({
+        name: 'Autre',
+        email: 'x@client.fr',
+        password: 'motdepasse-solide',
+        company: { name: 'Client SARL', siren: '552100554' },
+        acceptTerms: false,
+      });
+      expect(sansConditions.status).toBe(400);
+      expect(sansConditions.body.error).toMatch(/conditions générales/);
+    });
+
+    it('supprime un compte : membre seul, ou entreprise entière par son administrateur', async () => {
+      const r = await register({
+        name: 'Zoé',
+        email: 'zoe@efface.fr',
+        password: 'motdepasse-solide',
+        company: { name: 'Efface SARL', siren: '542051180' },
+      });
+      expect(r.status).toBe(201);
+      const zoe = as(r.body.token);
+      const inv = await zoe('post', '/auth/invitations').send({
+        email: 'max@efface.fr',
+      });
+      const max = await request(app)
+        .post('/api/v1/auth/invitations/accept')
+        .send({
+          token: inv.body.token,
+          name: 'Max',
+          password: 'motdepasse-max1',
+          acceptTerms: true,
+        });
+      // Mauvais mot de passe : refusé
+      expect(
+        (
+          await as(max.body.token)('post', '/auth/me/delete').send({
+            password: 'pas-le-bon',
+          })
+        ).status,
+      ).toBe(400);
+      // Un membre supprime son seul compte
+      const del = await as(max.body.token)('post', '/auth/me/delete').send({
+        password: 'motdepasse-max1',
+      });
+      expect(del.body.deleted).toBe('user');
+      expect((await login('max@efface.fr', 'motdepasse-max1')).status).toBe(
+        401,
+      );
+      // Abonnement qui se renouvelle : l'administrateur doit d'abord résilier
+      await pool.query(
+        "update organizations set subscription_status = 'active' where siren = '542051180'",
+      );
+      expect(
+        (
+          await zoe('post', '/auth/me/delete').send({
+            password: 'motdepasse-solide',
+          })
+        ).status,
+      ).toBe(409);
+      await pool.query(
+        "update organizations set cancel_at_period_end = true where siren = '542051180'",
+      );
+      const tout = await zoe('post', '/auth/me/delete').send({
+        password: 'motdepasse-solide',
+      });
+      expect(tout.body.deleted).toBe('organization');
+      const reste = await pool.query(
+        "select count(*)::int as n from organizations where siren = '542051180'",
+      );
+      expect(reste.rows[0].n).toBe(0);
+      expect((await login('zoe@efface.fr', 'motdepasse-solide')).status).toBe(
+        401,
+      );
+    });
+
+    it('inscrit une entreprise hors de France avec son numéro local et sa TVA', async () => {
+      const be = await register({
+        name: 'Lotte',
+        email: 'lotte@bruxelles.be',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Bruxelles SRL',
+          country: 'BE',
+          registrationNumber: '0123.456.789',
+          vatNumber: 'be 0123 456 789',
+        },
+      });
+      expect(be.status).toBe(201);
+      expect(be.body.organization).toMatchObject({
+        siren: null,
+        country: 'BE',
+        eu: true,
+        registrationNumber: '0123.456.789',
+        vatNumber: 'BE0123456789',
+        features: { einvoicing: false },
+      });
+      const lotte = as(be.body.token);
+      expect((await lotte('get', '/auth/me')).body.organization.country).toBe(
+        'BE',
+      );
+      // Même pays et même numéro : un seul compte
+      const double = await register({
+        name: 'Autre',
+        email: 'autre@bruxelles.be',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Bruxelles bis',
+          country: 'BE',
+          registrationNumber: '0123.456.789',
+        },
+      });
+      expect(double.status).toBe(409);
+      // N° de TVA au mauvais format pour le pays
+      const tva = await register({
+        name: 'Hans',
+        email: 'hans@berlin.de',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Berlin GmbH',
+          country: 'DE',
+          registrationNumber: 'HRB 12345',
+          vatNumber: 'DE12',
+        },
+      });
+      expect(tva.status).toBe(400);
+      expect(tva.body.error).toMatch(/format attendu pour ce pays/);
+      // Numéro local obligatoire hors de France
+      const sansNumero = await register({
+        name: 'Hans',
+        email: 'hans@berlin.de',
+        password: 'motdepasse-solide',
+        company: { name: 'Berlin GmbH', country: 'DE' },
+      });
+      expect(sansNumero.status).toBe(400);
+      expect(sansNumero.body.error).toMatch(/numéro d’immatriculation/);
+      // Hors UE, sans TVA : accepté
+      const ca = await register({
+        name: 'Émile',
+        email: 'emile@montreal.ca',
+        password: 'motdepasse-solide',
+        company: {
+          name: 'Montréal inc.',
+          country: 'CA',
+          registrationNumber: '1234567890',
+        },
+      });
+      expect(ca.status).toBe(201);
+      expect(ca.body.organization.eu).toBe(false);
+      // La facturation électronique française leur est fermée, avec une phrase claire
+      const factures = await lotte('get', '/invoices');
+      expect(factures.status).toBe(403);
+      expect(factures.body.error).toMatch(/établies en France/);
+      expect((await lotte('get', '/ereporting/entries')).status).toBe(403);
+    });
+
+    it('enregistre la version et la date des conditions acceptées', async () => {
+      const r = await pool.query(
+        "select terms_version, terms_accepted_at from users where email = 'admin@numeweb.fr'",
+      );
+      expect(r.rows[0].terms_version).toBe(
+        require('../accounts/legal').TERMS_VERSION,
+      );
+      expect(r.rows[0].terms_accepted_at).toBeInstanceOf(Date);
     });
 
     it('connecte, renvoie le profil et déconnecte', async () => {
@@ -365,6 +530,7 @@ describe.skipIf(!url)(
           token: inv.body.token,
           name: 'Léa',
           password: 'motdepasse-lea',
+          acceptTerms: true,
         });
       expect(accepted.status).toBe(201);
       expect(accepted.body.user.role).toBe('member');
@@ -375,6 +541,7 @@ describe.skipIf(!url)(
             token: inv.body.token,
             name: 'X',
             password: 'motdepasse-x1',
+            acceptTerms: true,
           })
         ).status,
       ).toBe(404);

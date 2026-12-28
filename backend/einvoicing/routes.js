@@ -5,7 +5,10 @@
 
 const express = require('express');
 const { celebrate, Joi } = require('celebrate');
-const { createRequireAuth } = require('../accounts/middleware');
+const {
+  createRequireAuth,
+  requireFrenchCompany,
+} = require('../accounts/middleware');
 const { ownedBy } = require('../invoicing/scope');
 const { getPlatform } = require('./platforms');
 const { LIFECYCLE, BUYER_STATUSES } = require('./lifecycle');
@@ -121,6 +124,7 @@ function addInvoiceActions(router, { getPool }) {
 function createPlatformRouter({ getPool }) {
   const router = express.Router();
   router.use(createRequireAuth({ getPool }));
+  router.use(requireFrenchCompany);
 
   router.get('/', (_req, res) => {
     res.json({ ok: true, platform: getPlatform().name, lifecycle: LIFECYCLE });
@@ -163,6 +167,7 @@ function createPlatformRouter({ getPool }) {
 function createEReportingRouter({ getPool }) {
   const router = express.Router();
   router.use(createRequireAuth({ getPool }));
+  router.use(requireFrenchCompany);
 
   router.post(
     '/entries',
