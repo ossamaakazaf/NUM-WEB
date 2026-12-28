@@ -2461,8 +2461,10 @@ html[dir="rtl"] body { text-align: right; }
   --taille: clamp(56px, 14vw, 150px);
   position: relative; height: calc(var(--taille) * 1.25); margin: calc(var(--taille) * 0.12) auto calc(var(--taille) * 0.12); cursor: pointer;
   display: flex; justify-content: center; user-select: none; -webkit-user-select: none;
-  perspective: 900px; perspective-origin: 50% 40%;
 }
+/* Couche qui reçoit le filtre « matière liquide » pendant la fusion du N et du W */
+.nw-ma-fonte { position: absolute; inset: 0; perspective: 900px; perspective-origin: 50% 40%; }
+.nw-fonte-defs { position: absolute; width: 0; height: 0; }
 .nw-ma-mot {
   position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center; transform-style: preserve-3d;
   font-size: var(--taille); line-height: 1; font-weight: 900; letter-spacing: -0.02em;
@@ -2474,11 +2476,6 @@ html[dir="rtl"] body { text-align: right; }
   filter: drop-shadow(0 10px 14px rgba(37, 99, 235, .22));
 }
 .nw-ma-nw { position: relative; z-index: 2; }
-.nw-ma-eclat {
-  position: absolute; top: calc(var(--taille) * -0.4); left: 50%; margin-left: calc(var(--taille) * -0.9);
-  width: calc(var(--taille) * 1.8); height: calc(var(--taille) * 1.8); border-radius: 50%; opacity: 0; pointer-events: none;
-  background: radial-gradient(circle, rgba(56,189,248,.45), rgba(37,99,235,.15) 45%, transparent 70%);
-}
 .nw-ma-logo3d {
   position: absolute; top: calc(var(--taille) * -0.02); left: 50%; margin-left: calc(var(--taille) * -1.08);
   width: calc(var(--taille) * 2.16); aspect-ratio: 789 / 384; opacity: 0; pointer-events: none;
@@ -2493,7 +2490,7 @@ html[dir="rtl"] body { text-align: right; }
 .nw-ma-ombre {
   position: absolute; left: 22%; right: 22%; bottom: -14%; height: 10%; border-radius: 50%;
   background: radial-gradient(ellipse, rgba(15, 23, 42, .22), transparent 70%);
-  animation: nw-ombre 6s ease-in-out 3.2s infinite;
+  opacity: 0; animation: nw-allume .6s ease 2.9s forwards, nw-ombre 6s ease-in-out 3.5s infinite;
 }
 @keyframes nw-flotte {
   0%, 100% { transform: translateY(0) rotateY(-14deg) rotateX(4deg); }
