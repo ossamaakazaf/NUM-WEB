@@ -188,7 +188,7 @@ button[style*="linear-gradient(135deg, #2563eb"]:hover {
 }
 .nw-logo img { width: 46px; height: auto; object-fit: contain; }
 .nw-logo span {
-  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%);
+  background: linear-gradient(180deg, #7ee5ff 0%, #3eb1fd 40%, #1d8cf9 60%, #0254ea 80%, #0035cd 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .nw-nav {
