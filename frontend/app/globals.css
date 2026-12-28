@@ -2452,27 +2452,33 @@ html[dir="rtl"] body { text-align: right; }
 .nw-logo-nw { display: block; flex-shrink: 0; height: auto; }
 .nw-hero-marque { margin: 0; }
 .nw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.nw-logo-anime { display: block; width: min(100%, 560px); height: auto; margin: 4px auto 6px; cursor: pointer; overflow: visible; }
-.nw-anime-lettre { stroke-dasharray: 1; stroke-dashoffset: 1; transform-box: fill-box; transform-origin: center; }
-.nw-logo-anime.joue .nw-anime-lettre { animation: nw-trace .6s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) forwards; }
-.nw-logo-anime.joue .nw-anime-autre {
-  animation: nw-trace .6s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) forwards, nw-efface .4s ease 1150ms forwards;
+/* Titre animé de l'accueil : NUMEWEB, puis le N et le W qui forment le logo */
+.nw-ma {
+  --taille: clamp(56px, 14vw, 150px);
+  position: relative; height: calc(var(--taille) * 1.55); margin: 0 auto 8px; cursor: pointer;
+  display: flex; justify-content: center; user-select: none; -webkit-user-select: none;
 }
-.nw-logo-anime.joue .nw-anime-nw {
-  animation: nw-trace .6s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) forwards, nw-disparait .4s ease 2050ms forwards;
+.nw-ma-mot {
+  position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center;
+  font-size: var(--taille); line-height: 1; font-weight: 900; letter-spacing: -0.02em;
 }
-.nw-anime-image { transform-box: fill-box; transform-origin: center; opacity: 0; }
-.nw-logo-anime.joue .nw-anime-image { animation: nw-revele .55s cubic-bezier(.34,1.56,.64,1) 1950ms forwards; }
-@keyframes nw-disparait { to { opacity: 0; } }
-@keyframes nw-revele { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-.nw-anime-nom { transform-box: fill-box; fill: var(--nw-text, #0f172a); font-weight: 800; font-size: 38px; letter-spacing: .32em; opacity: 0; }
-.nw-logo-anime.joue .nw-anime-nom { animation: nw-apparait .6s ease 2150ms forwards; }
-@keyframes nw-trace { to { stroke-dashoffset: 0; } }
-@keyframes nw-efface { to { opacity: 0; transform: translateY(16px) scale(.9); } }
-@keyframes nw-pop { to { transform: scale(1); } }
-@keyframes nw-apparait { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .nw-logo-anime .nw-anime-lettre, .nw-logo-anime.joue .nw-anime-lettre { animation: none; opacity: 0; }
-  .nw-logo-anime .nw-anime-image, .nw-logo-anime.joue .nw-anime-image { animation: none; opacity: 1; }
-  .nw-logo-anime .nw-anime-nom, .nw-logo-anime.joue .nw-anime-nom { animation: none; opacity: 1; }
+.nw-ma-lettre {
+  display: inline-block; will-change: transform, opacity; opacity: 0;
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+.nw-ma-nw { position: relative; z-index: 2; }
+.nw-ma-logo {
+  position: absolute; top: calc(var(--taille) * -0.02); left: 50%; margin-left: calc(var(--taille) * -1.08);
+  width: calc(var(--taille) * 2.16); height: auto; opacity: 0; pointer-events: none;
+}
+.nw-ma-eclat {
+  position: absolute; top: calc(var(--taille) * -0.4); left: 50%; margin-left: calc(var(--taille) * -0.9);
+  width: calc(var(--taille) * 1.8); height: calc(var(--taille) * 1.8); border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, rgba(56,189,248,.45), rgba(37,99,235,.15) 45%, transparent 70%);
+}
+.nw-ma-nom {
+  position: absolute; bottom: 0; left: 0; right: 0; text-align: center; opacity: 0;
+  font-size: calc(var(--taille) * 0.24); font-weight: 800; letter-spacing: .32em; padding-left: .32em; color: #0f172a;
+}
+
